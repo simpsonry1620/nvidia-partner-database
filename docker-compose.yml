@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg15
+    container_name: nvidia-partner-postgres
+    environment:
+      POSTGRES_DB: nvidia_partner_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - nvidia-partner-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: nvidia-partner-app
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/nvidia_partner_db
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+      DEBUG: "True"
+      VECTOR_DIMENSION: 1536
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - nvidia-partner-network
+    restart: unless-stopped
+
+networks:
+  nvidia-partner-network:
+    driver: bridge
+
+volumes:
+  postgres_data:

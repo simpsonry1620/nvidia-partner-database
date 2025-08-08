@@ -1,0 +1,84 @@
+# Cursor AI Rules for NVIDIA Partner Database
+
+## Project Context
+This is an NVIDIA partner and customer relationship management database system
+- **Database**: PostgreSQL with pgvector extension (for vector similarity search)
+- **Framework**: FastAPI with SQLAlchemy ORM and Alembic migrations
+- **Environment**: Development/Testing on remote server via SSH
+- **Team Responsibility**: Database schema, API endpoints, and partner/customer data management
+- **Connected Services**: Web portal for content management (CRUD operations)
+
+## Development Environment
+- **Database Location**: Docker container on remote server (local LAN, behind firewall)
+- **Access Method**: SSH to remote server, then Docker Compose for database management
+- **Migration Tool**: Alembic (SQLAlchemy-based migrations)
+- **Python Environment**: FastAPI application with Pydantic schemas
+- **Important**: Uses enum-based validation for partner types, customer types, industries, etc.
+
+## Key Commands
+- Start services: `docker-compose up -d`
+- Stop services: `docker-compose down`
+- Database connection: `docker exec -it nvidia-partner-postgres psql -U postgres -d nvidia_partner_db`
+- Run migrations: `docker exec -it nvidia-partner-app alembic upgrade head`
+- Create migration: `docker exec -it nvidia-partner-app alembic revision --autogenerate -m "description"`
+- View schema: `docker exec -it nvidia-partner-postgres psql -U postgres -d nvidia_partner_db -c "\dt"`
+- View API server logs: `docker logs nvidia-partner-app`
+- Restart app: `docker-compose restart app`
+- Backup database: `docker exec nvidia-partner-postgres pg_dump -U postgres nvidia_partner_db > backup.sql`
+
+## Important Constraints
+- **Schema Changes**: Independent changes with post-notification to affected teams
+- **Breaking Changes**: Coordinate with web portal team before implementing
+- **External Dependencies**: Web portal dashboard (for partner/customer management)
+- **Naming Conventions**: 
+  - Tables: snake_case (e.g., `customers`, `account_managers`)
+  - Columns: snake_case (e.g., `customer_type`, `created_at`)
+  - Foreign keys: `{table}_id` format (e.g., `parent_customer_id`)
+  - Enums: PascalCase values (e.g., `CustomerType.ENTERPRISE`)
+
+## Schema Management Rules
+- All tables must have `id`, `created_at`, `updated_at`, and `is_active` fields
+- Use soft deletes via `is_active` boolean flag (default: True)
+- Enum fields should reference predefined enums in `app/models/enums.py`
+- Optional fields should be nullable=True in SQLAlchemy models
+- API schemas must match database models with proper typing
+- String fields should have appropriate length limits (typically 255 for names, 500 for URLs)
+- Use pgvector for similarity search capabilities (currently commented out)
+
+## Core Database Tables
+- **partners**: NVIDIA partners with types, tiers, and business metrics
+- **customers**: End customers with industry classification and hierarchical structure
+- **competencies**: NVIDIA technology competency areas
+- **account_managers**: Staff managing partner/customer relationships
+- **reports**: Available report types for analytics
+- **subscriptions**: Report subscription management
+- Relationship tables: `account_manager_partners`, `account_manager_customers`
+
+## Required Field Rules
+- **Partners**: Only `name` is required, all other fields optional
+- **Customers**: Only `name` is required, all other fields optional
+- **Account Managers**: `name`, `email`, `role` are required
+- Email uniqueness enforced for partners and account managers, but NOT for customers
+
+## Common Issues to Remember
+- Enum validation: Use proper enum types in schemas, not strings
+- Email uniqueness: Partners and account managers must have unique emails, customers do not
+- Migration conflicts: Check for existing columns before adding new ones
+- Vector embeddings: Currently commented out pending production setup
+- Hierarchical customers: Support parent-child relationships via `parent_customer_id`
+- Soft deletes: Always filter by `is_active = True` in queries
+
+## Team Communication
+- **Schema Change Requests**: Slack messages from other teams
+- **Notification Process**: Slack notifications to affected teams
+- **Documentation**: Schema documentation maintained in `SCHEMA_DOCUMENTATION.md`
+- **Migration Files**: Located in `alembic/versions/` with descriptive names
+- **API Documentation**: Auto-generated via FastAPI/OpenAPI
+
+## Development Workflow
+- Update SQLAlchemy models in `app/models/`
+- Update Pydantic schemas in `app/api/schemas.py`
+- Create migration with `alembic revision --autogenerate`
+- Update documentation in `SCHEMA_DOCUMENTATION.md`
+- Test API endpoints in `app/api/` files
+- Ensure enum definitions in `app/models/enums.py` are current
