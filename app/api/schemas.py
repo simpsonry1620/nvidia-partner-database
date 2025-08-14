@@ -3,8 +3,68 @@ from datetime import datetime
 from pydantic import BaseModel, EmailStr, Field
 from app.models.enums import (
     AccountManagerRole, ReportType, SubscriptionFrequency, SubscriptionStatus,
-    CustomerType, CompanySize, Industry
+    CustomerType, CompanySize, Industry, IndustryHierarchyLevel
 )
+
+
+# Industry Hierarchy Schemas
+class IndustryHierarchyBase(BaseModel):
+    name: str
+    code: Optional[str] = None
+    description: Optional[str] = None
+    level: int
+    level_name: str
+    parent_id: Optional[int] = None
+    sort_order: Optional[int] = None
+    is_leaf: bool = False
+
+
+class IndustryHierarchyCreate(IndustryHierarchyBase):
+    pass
+
+
+class IndustryHierarchyUpdate(BaseModel):
+    name: Optional[str] = None
+    code: Optional[str] = None
+    description: Optional[str] = None
+    level: Optional[int] = None
+    level_name: Optional[str] = None
+    parent_id: Optional[int] = None
+    sort_order: Optional[int] = None
+    is_leaf: Optional[bool] = None
+
+
+class IndustryHierarchy(IndustryHierarchyBase):
+    id: int
+    root_id: Optional[int] = None
+    level1_id: Optional[int] = None
+    level2_id: Optional[int] = None
+    level3_id: Optional[int] = None
+    level4_id: Optional[int] = None
+    is_active: bool
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    
+    class Config:
+        from_attributes = True
+
+
+class IndustryHierarchyTree(IndustryHierarchy):
+    """Industry hierarchy with nested children for tree display"""
+    children: List['IndustryHierarchyTree'] = []
+    
+    class Config:
+        from_attributes = True
+
+
+class IndustryHierarchyPath(BaseModel):
+    """Complete path from root to a specific hierarchy node"""
+    id: int
+    name: str
+    level: int
+    level_name: str
+    full_path: str
+    children_count: int
 
 
 # Partner Schemas
@@ -82,6 +142,9 @@ class CustomerBase(BaseModel):
     
     # Customer classification (all optional)
     customer_type: Optional[CustomerType] = None
+    industry_hierarchy_id: Optional[int] = None  # NEW: Industry classification via hierarchy
+    
+    # LEGACY: Keep for backward compatibility during migration
     industry: Optional[Industry] = None
     sub_industry: Optional[str] = None
     
@@ -127,6 +190,9 @@ class CustomerUpdate(BaseModel):
     
     # Customer classification
     customer_type: Optional[CustomerType] = None
+    industry_hierarchy_id: Optional[int] = None  # NEW: Industry classification via hierarchy
+    
+    # LEGACY: Keep for backward compatibility during migration
     industry: Optional[Industry] = None
     sub_industry: Optional[str] = None
     

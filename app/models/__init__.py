@@ -7,9 +7,10 @@ from .software_stack import SoftwareStack
 from .partner_competency import PartnerCompetency
 from .partner_software import PartnerSoftware
 from .customer_software import CustomerSoftware
+from .industry_hierarchy import IndustryHierarchy
 from .enums import (
     PartnerType, PartnerTier, CustomerType, CompanySize, CompetencyLevel,
-    Industry, PublicSectorSubIndustry, SoftwareUsageLevel,
+    Industry, IndustryHierarchyLevel, PublicSectorSubIndustry, SoftwareUsageLevel,
     AccountManagerRole, ReportType, SubscriptionFrequency, SubscriptionStatus
 )
 from .account_manager import AccountManager
@@ -26,6 +27,7 @@ __all__ = [
     "PartnerCompetency",
     "PartnerSoftware",
     "CustomerSoftware",
+    "IndustryHierarchy",
     "AccountManager",
     "Report",
     "Subscription",
@@ -37,6 +39,7 @@ __all__ = [
     "CompanySize",
     "CompetencyLevel",
     "Industry",
+    "IndustryHierarchyLevel",
     "PublicSectorSubIndustry",
     "SoftwareUsageLevel",
     "AccountManagerRole",

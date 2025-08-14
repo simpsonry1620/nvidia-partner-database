@@ -22,6 +22,7 @@ class Customer(Base):
     Relationships:
     - One-to-many with customer_software (software usage)
     - Self-referencing hierarchical relationship (parent_customer ↔ sub_customers)
+    - Many-to-one with industry_hierarchies (industry classification)
     
     Business Rules:
     - Only customer name is required - all other fields are optional
@@ -51,8 +52,13 @@ class Customer(Base):
     
     # Customer classification (all optional)
     customer_type = Column(Enum(CustomerType), nullable=True)  # Customer type
-    industry = Column(Enum(Industry), nullable=True)  # Primary industry
-    sub_industry = Column(String(255), nullable=True)  # Sub-industry (e.g., Air Force, Navy, DoD)
+    
+    # NEW: Industry classification via hierarchy (replaces industry and sub_industry)
+    industry_hierarchy_id = Column(Integer, ForeignKey('industry_hierarchies.id'), nullable=True, index=True)
+    
+    # LEGACY: Keep for backward compatibility during migration
+    industry = Column(Enum(Industry), nullable=True)  # Primary industry (deprecated)
+    sub_industry = Column(String(255), nullable=True)  # Sub-industry (deprecated)
     
     # Business metrics (all optional)
     revenue = Column(Float, nullable=True)  # Annual revenue
@@ -83,7 +89,9 @@ class Customer(Base):
     level3_customer_id = Column(Integer, ForeignKey('customers.id'), nullable=True, index=True)
     
     # Relationships
-    parent_customer = relationship('Customer', remote_side=[id], backref='sub_customers')
+    # Note: Self-referencing relationship removed due to multiple foreign key conflicts
+    # Use direct queries with parent_customer_id, root_customer_id, etc. for hierarchy operations
+    industry_hierarchy = relationship('IndustryHierarchy', backref='customers')
     
     # Vector embedding for similarity search
     # embedding = Column(Vector(1536))  # OpenAI embedding dimension - commented out for testing

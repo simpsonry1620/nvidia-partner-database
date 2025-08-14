@@ -51,19 +51,22 @@ class CompetencyLevel(str, Enum):
 
 
 class Industry(str, Enum):
-    """Primary Industries"""
+    """Primary Industries - Level 0 Categories"""
     ARCHITECTURE_ENGINEERING_CONSTRUCTION = "Architecture, Engineering, Construction, and Operations"
     AUTOMOTIVE = "Automotive"
     CONSUMER_INTERNET = "Consumer Internet"
+    DISTRIBUTION = "Distribution"
     ENERGY = "Energy"
     FINANCIAL_SERVICES = "Financial Services"
     GAMING = "Gaming"
+    GENERAL_INDEPENDENT_SOFTWARE_VENDOR = "General Independent Software Vendor"
+    GLOBAL_PUBLIC_SECTOR = "Global Public Sector"
     HEALTHCARE_LIFE_SCIENCES = "Healthcare and Life Sciences"
-    HIGHER_EDUCATION_RESEARCH = "Higher Education and Research"
     INDUSTRIAL_MANUFACTURING = "Industrial and Manufacturing"
     MEDIA_ENTERTAINMENT = "Media and Entertainment"
-    PUBLIC_SECTOR = "Public Sector"
-    RESTAURANTS_QUICK_SERVICE = "Restaurants and Quick-Service"
+    OEM = "OEM"
+    US_PUBLIC_SECTOR = "US Public Sector"
+    RESTAURANTS_QUICK_SERVICE = "Restaurants and Quick Service"
     RETAIL_CONSUMER_PACKAGED_GOODS = "Retail and Consumer Packaged Goods"
     ROBOTICS = "Robotics"
     SMART_CITIES_SPACES = "Smart Cities and Spaces"
@@ -71,8 +74,18 @@ class Industry(str, Enum):
     TELECOMMUNICATIONS = "Telecommunications"
 
 
+class IndustryHierarchyLevel(str, Enum):
+    """Industry Hierarchy Levels"""
+    LEVEL_0 = "Level 0"  # Top-level industries
+    LEVEL_1 = "Level 1"  # First sub-division
+    LEVEL_2 = "Level 2"  # Second sub-division
+    LEVEL_3 = "Level 3"  # Third sub-division
+    LEVEL_4 = "Level 4"  # Fourth sub-division
+    LEVEL_5 = "Level 5"  # Fifth sub-division (for future expansion)
+
+
 class PublicSectorSubIndustry(str, Enum):
-    """Public Sector Sub-Industries"""
+    """Public Sector Sub-Industries - Legacy, will be replaced by industry_hierarchies"""
     SLED = "SLED"  # State, Local, Education
     DOD = "DoD"    # Department of Defense
     CIVILIAN = "Civilian"

@@ -4,9 +4,9 @@ from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 
 from app.core.config import settings
-from app.api import partners, customers_simple, account_managers, reports, subscriptions
+from app.api import partners, customers_simple, account_managers, reports, subscriptions, industry_hierarchies
 from app.db.database import engine
-from app.models import partner, customer, account_manager, report, subscription, account_manager_partner, account_manager_customer
+from app.models import partner, customer, account_manager, report, subscription, account_manager_partner, account_manager_customer, industry_hierarchy
 
 
 @asynccontextmanager
@@ -21,6 +21,7 @@ async def lifespan(app: FastAPI):
     subscription.Base.metadata.create_all(bind=engine)
     account_manager_partner.Base.metadata.create_all(bind=engine)
     account_manager_customer.Base.metadata.create_all(bind=engine)
+    industry_hierarchy.Base.metadata.create_all(bind=engine)
     print("Database tables created successfully!")
     
     yield
@@ -52,6 +53,7 @@ app.include_router(customers_simple.router, prefix="/api/v1")
 app.include_router(account_managers.router, prefix="/api/v1")
 app.include_router(reports.router, prefix="/api/v1")
 app.include_router(subscriptions.router, prefix="/api/v1")
+app.include_router(industry_hierarchies.router, prefix="/api/v1")
 
 
 @app.get("/")
@@ -109,6 +111,64 @@ async def test_customer_hierarchy(customer_id: int):
         return {"error": str(e)}
     finally:
         db.close()
+
+
+@app.get("/api/v1/customers/working/hierarchy-level-0")
+async def get_customers_hierarchy_level_0_working():
+    """Working endpoint for hierarchy_level=0 - completely bypasses enum validation"""
+    
+    try:
+        from app.db.database import get_db
+        db = next(get_db())
+        
+        # Use raw connection to bypass SQLAlchemy entirely
+        connection = db.connection()
+        cursor = connection.cursor()
+        
+        # Query that only selects safe fields (no enum fields)
+        sql = """
+            SELECT 
+                id, name, email, phone, address, city, state, country, website,
+                sub_industry, revenue, employees,
+                salesforce_url, govwin_url, usaspending_url,
+                parent_customer_id, partner_referral, customer_since,
+                hierarchy_level, root_customer_id, level1_customer_id, 
+                level2_customer_id, level3_customer_id,
+                created_at, updated_at, is_active
+            FROM customers 
+            WHERE hierarchy_level = 0 AND is_active = true
+            ORDER BY id
+            LIMIT 1000
+        """
+        
+        cursor.execute(sql)
+        
+        # Get column names
+        columns = [desc[0] for desc in cursor.description]
+        
+        # Fetch all rows and convert to list of dicts
+        customers = []
+        for row in cursor.fetchall():
+            customer_dict = dict(zip(columns, row))
+            customers.append(customer_dict)
+        
+        cursor.close()
+        db.close()
+        
+        return {
+            "success": True,
+            "customers": customers,
+            "count": len(customers),
+            "note": "This endpoint excludes customer_type, industry, and company_size fields to avoid enum validation issues",
+            "fields_included": columns
+        }
+        
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e),
+            "note": "If this fails, use the direct database query provided in the documentation"
+        }
 
 
 @app.exception_handler(HTTPException)

@@ -11,6 +11,9 @@ from app.api.schemas import CustomerCreate, CustomerUpdate, Customer as Customer
 router = APIRouter(prefix="/customers", tags=["customers"])
 
 
+
+
+
 def _compute_hierarchy_fields_for_node(db: Session, node: Customer) -> None:
     """Compute and set hierarchy fields for a single node based on its current parent relation."""
     if node.parent_customer_id is None:
