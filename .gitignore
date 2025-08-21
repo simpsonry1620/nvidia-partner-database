@@ -67,6 +67,7 @@ logs/
 *.bak
 *.backup
 *.sql.bak
+backups/
 
 # Temporary files
 *.tmp
