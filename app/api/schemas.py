@@ -1,9 +1,9 @@
 from typing import List, Optional, Dict, Any
 from datetime import datetime
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, validator
 from app.models.enums import (
     AccountManagerRole, ReportType, SubscriptionFrequency, SubscriptionStatus,
-    CustomerType, CompanySize, Industry, IndustryHierarchyLevel
+    CustomerType, CompanySize, Industry, IndustryHierarchyLevel, UserRole
 )
 
 
@@ -87,6 +87,30 @@ class PartnerBase(BaseModel):
     annual_revenue: Optional[float] = None
     employee_count: Optional[int] = None
     primary_industries: Optional[List[str]] = None
+    
+    # External system URLs
+    salesforce_url: Optional[str] = None
+    govwin_url: Optional[str] = None
+    usaspending_url: Optional[str] = None
+    linkedin_url: Optional[str] = None
+    
+    # Ownership information
+    account_owner: Optional[str] = None
+    sa_owner: Optional[str] = None
+    
+    # Employee counts by department
+    sales_employee_count: Optional[int] = None
+    developer_employee_count: Optional[int] = None
+    business_development_employee_count: Optional[int] = None
+    support_employee_count: Optional[int] = None
+    other_employee_count: Optional[int] = None
+    
+    # Employee growth metrics (1 year, as percentage)
+    sales_employee_1yr_growth: Optional[float] = None
+    developer_employee_1yr_growth: Optional[float] = None
+    business_development_employee_1yr_growth: Optional[float] = None
+    support_employee_1yr_growth: Optional[float] = None
+    other_employee_1yr_growth: Optional[float] = None
 
 
 class PartnerCreate(PartnerBase):
@@ -112,6 +136,30 @@ class PartnerUpdate(BaseModel):
     annual_revenue: Optional[float] = None
     employee_count: Optional[int] = None
     primary_industries: Optional[List[str]] = None
+    
+    # External system URLs
+    salesforce_url: Optional[str] = None
+    govwin_url: Optional[str] = None
+    usaspending_url: Optional[str] = None
+    linkedin_url: Optional[str] = None
+    
+    # Ownership information
+    account_owner: Optional[str] = None
+    sa_owner: Optional[str] = None
+    
+    # Employee counts by department
+    sales_employee_count: Optional[int] = None
+    developer_employee_count: Optional[int] = None
+    business_development_employee_count: Optional[int] = None
+    support_employee_count: Optional[int] = None
+    other_employee_count: Optional[int] = None
+    
+    # Employee growth metrics (1 year, as percentage)
+    sales_employee_1yr_growth: Optional[float] = None
+    developer_employee_1yr_growth: Optional[float] = None
+    business_development_employee_1yr_growth: Optional[float] = None
+    support_employee_1yr_growth: Optional[float] = None
+    other_employee_1yr_growth: Optional[float] = None
 
 
 class Partner(PartnerBase):
@@ -248,8 +296,9 @@ class VectorSearchResponse(BaseModel):
 
 # Account Manager Schemas
 class AccountManagerBase(BaseModel):
+    """Base schema for Account Manager - email removed (handled in users table)"""
     name: str
-    email: EmailStr
+    # email removed - authentication handled in users table
     phone: Optional[str] = None
     role: AccountManagerRole
     territory: Optional[str] = None
@@ -263,12 +312,14 @@ class AccountManagerBase(BaseModel):
 
 
 class AccountManagerCreate(AccountManagerBase):
+    """Create schema - no email required"""
     pass
 
 
 class AccountManagerUpdate(BaseModel):
+    """Update schema - all fields optional, email removed"""
     name: Optional[str] = None
-    email: Optional[EmailStr] = None
+    # email removed - authentication handled in users table
     phone: Optional[str] = None
     role: Optional[AccountManagerRole] = None
     territory: Optional[str] = None
@@ -289,6 +340,87 @@ class AccountManager(AccountManagerBase):
 
     class Config:
         from_attributes = True
+
+
+# User Schemas (Web Portal Authentication)
+class UserBase(BaseModel):
+    """Base schema for User"""
+    email: EmailStr
+    name: str = Field(..., min_length=1, max_length=255)
+    role: UserRole = UserRole.VIEWER
+    account_manager_id: Optional[int] = None
+    is_active: bool = True
+
+
+class UserCreate(BaseModel):
+    """Schema for creating a new user"""
+    email: EmailStr
+    password: str = Field(..., min_length=8, max_length=128)
+    name: str = Field(..., min_length=1, max_length=255)
+    role: UserRole = UserRole.VIEWER
+    account_manager_id: Optional[int] = None
+    
+    @validator('password')
+    def validate_password_strength(cls, v):
+        """Validate password meets minimum security requirements"""
+        if len(v) < 8:
+            raise ValueError('Password must be at least 8 characters')
+        if not any(c.isupper() for c in v):
+            raise ValueError('Password must contain at least one uppercase letter')
+        if not any(c.islower() for c in v):
+            raise ValueError('Password must contain at least one lowercase letter')
+        if not any(c.isdigit() for c in v):
+            raise ValueError('Password must contain at least one digit')
+        return v
+
+
+class UserUpdate(BaseModel):
+    """Schema for updating a user"""
+    email: Optional[EmailStr] = None
+    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    role: Optional[UserRole] = None
+    account_manager_id: Optional[int] = None
+    is_active: Optional[bool] = None
+    password: Optional[str] = Field(None, min_length=8, max_length=128)
+    
+    @validator('password')
+    def validate_password_strength(cls, v):
+        """Validate password meets minimum security requirements"""
+        if v is None:
+            return v
+        if len(v) < 8:
+            raise ValueError('Password must be at least 8 characters')
+        if not any(c.isupper() for c in v):
+            raise ValueError('Password must contain at least one uppercase letter')
+        if not any(c.islower() for c in v):
+            raise ValueError('Password must contain at least one lowercase letter')
+        if not any(c.isdigit() for c in v):
+            raise ValueError('Password must contain at least one digit')
+        return v
+
+
+class UserResponse(UserBase):
+    """Schema for user responses (no password)"""
+    id: int
+    created_at: datetime
+    updated_at: Optional[datetime]
+    last_login: Optional[datetime]
+    
+    class Config:
+        from_attributes = True
+
+
+class UserLogin(BaseModel):
+    """Schema for user login"""
+    email: EmailStr
+    password: str
+
+
+class UserLoginResponse(BaseModel):
+    """Schema for login response"""
+    user: UserResponse
+    token: Optional[str] = None  # For future JWT implementation
+    message: str = "Login successful"
 
 
 # Report Schemas

@@ -12,22 +12,27 @@ class AccountManager(Base):
     Stores information about NVIDIA account managers who can subscribe to reports.
     Account managers are responsible for managing relationships with partners and customers.
     
+    Authentication: Account managers who need to log in to the web portal will have a 
+    linked user record in the users table (via users.account_manager_id foreign key).
+    
     Relationships:
+    - One-to-one with users (optional, via users.account_manager_id foreign key)
     - One-to-many with subscriptions (account managers can have multiple report subscriptions)
     - Many-to-many with partners (through account_manager_partners)
     - Many-to-many with customers (through account_manager_customers)
     
     Business Rules:
-    - Email addresses must be unique
+    - Name is required
+    - Email removed - authentication handled via users table
     - Each account manager can be assigned to multiple partners and customers
     - Account managers can subscribe to different types of reports
-    - Role determines access levels and report permissions
+    - Role determines business responsibilities and report permissions
     """
     __tablename__ = "account_managers"
     
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(255), nullable=False, index=True)
-    email = Column(String(255), unique=True, nullable=False, index=True)
+    # email removed - authentication handled in users table
     phone = Column(String(50))
     
     # Account manager specific fields

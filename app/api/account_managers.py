@@ -26,14 +26,13 @@ def create_account_manager(
     account_manager: AccountManagerCreate,
     db: Session = Depends(get_db)
 ):
-    """Create a new account manager"""
-    # Check if email already exists
-    db_account_manager = db.query(AccountManager).filter(AccountManager.email == account_manager.email).first()
-    if db_account_manager:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email already registered"
-        )
+    """
+    Create a new account manager
+    
+    Note: Email removed from account_managers. If this account manager needs to log in,
+    create a user record in the users table with account_manager_id linking to this record.
+    """
+    # Email check removed - no longer needed
     
     db_account_manager = AccountManager(**account_manager.dict())
     db.add(db_account_manager)
@@ -83,7 +82,12 @@ def update_account_manager(
     account_manager_update: AccountManagerUpdate,
     db: Session = Depends(get_db)
 ):
-    """Update account manager"""
+    """
+    Update account manager
+    
+    Note: Email removed from account_managers. To update email, update the linked
+    user record in the users table.
+    """
     account_manager = db.query(AccountManager).filter(
         and_(AccountManager.id == account_manager_id, AccountManager.is_active == True)
     ).first()
@@ -94,16 +98,7 @@ def update_account_manager(
             detail="Account manager not found"
         )
     
-    # Check if email is being changed and if it's already taken
-    if account_manager_update.email and account_manager_update.email != account_manager.email:
-        existing_account_manager = db.query(AccountManager).filter(
-            AccountManager.email == account_manager_update.email
-        ).first()
-        if existing_account_manager:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Email already registered"
-            )
+    # Email validation removed - no longer needed
     
     # Update fields
     update_data = account_manager_update.dict(exclude_unset=True)
