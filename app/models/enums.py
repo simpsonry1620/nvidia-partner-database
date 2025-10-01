@@ -139,3 +139,10 @@ class SubscriptionStatus(str, Enum):
     PAUSED = "Paused"
     CANCELLED = "Cancelled"
     EXPIRED = "Expired"
+
+
+class UserRole(str, Enum):
+    """Web Portal User Roles"""
+    SYSTEM_ADMIN = "SYSTEM_ADMIN"  # Can create users + full access
+    EDITOR = "EDITOR"              # Can create/modify partners and customers
+    VIEWER = "VIEWER"              # Read-only + POS report processing
