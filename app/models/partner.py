@@ -57,6 +57,30 @@ class Partner(Base):
     top_government_customers = Column(ARRAY(String))  # Top 3 government customers
     primary_industries = Column(ARRAY(String))
     
+    # External system URLs
+    salesforce_url = Column(String(500))
+    govwin_url = Column(String(500))
+    usaspending_url = Column(String(500))
+    linkedin_url = Column(String(500))
+    
+    # Ownership information
+    account_owner = Column(String(255))
+    sa_owner = Column(String(255))
+    
+    # Employee counts by department
+    sales_employee_count = Column(Integer)
+    developer_employee_count = Column(Integer)
+    business_development_employee_count = Column(Integer)
+    support_employee_count = Column(Integer)
+    other_employee_count = Column(Integer)
+    
+    # Employee growth metrics (1 year, as percentage)
+    sales_employee_1yr_growth = Column(Float)
+    developer_employee_1yr_growth = Column(Float)
+    business_development_employee_1yr_growth = Column(Float)
+    support_employee_1yr_growth = Column(Float)
+    other_employee_1yr_growth = Column(Float)
+    
     # Vector embedding for similarity search
     # embedding = Column(Vector(1536))  # OpenAI embedding dimension - commented out for testing
     

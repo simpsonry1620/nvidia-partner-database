@@ -146,3 +146,116 @@ class UserRole(str, Enum):
     SYSTEM_ADMIN = "SYSTEM_ADMIN"  # Can create users + full access
     EDITOR = "EDITOR"              # Can create/modify partners and customers
     VIEWER = "VIEWER"              # Read-only + POS report processing
+
+
+# GenAI Scorecard Enums
+class GenAIScoreLevel(int, Enum):
+    """GenAI Scorecard Score Levels"""
+    LOW = 1           # 1 point - Low potential/readiness
+    MEDIUM = 5        # 5 points - Medium potential/readiness
+    HIGH = 10         # 10 points - High potential/readiness
+
+
+class GenAIUseCaseType(str, Enum):
+    """GenAI Use Case Types"""
+    COMMON = "Common Use Case"
+    DIFFERENTIATED = "Differentiated Use Case"
+    NEEDLE_MOVING = "Needle Moving Use Case(s)"
+
+
+class GenAIJourneyReadiness(str, Enum):
+    """GenAI Journey Readiness Levels"""
+    LLM_CHATBOT = "LLM / ChatBot"
+    REASONING = "Reasoning / 1 Agent"
+    TEAM_OF_AGENTS = "Team of Agents"
+
+
+class DataScientistCount(str, Enum):
+    """Data Scientists / AI Developers Count"""
+    SMALL = "1-10"
+    MEDIUM = "10-100"
+    LARGE = "100+"
+
+
+class NVIDIACertificationLevel(str, Enum):
+    """NVIDIA Certification Level"""
+    NONE = "No certifications / programs"
+    SINGLE = "1 certification / program"
+    MULTIPLE = "2+ certifications / programs"
+
+
+class NVAIEAdoptionReadiness(str, Enum):
+    """NVAIE / CUDA / SDK Adoption Readiness"""
+    AWARE = "Aware but just Testing"
+    LIMITED = "1-10 NVAIE Licenses / 1 CUDA + SDK"
+    EXTENSIVE = "10+ NVAIE Licenses / Multiple CUDA + SDK"
+
+
+class CUDASDKImpact(str, Enum):
+    """Impact of CUDA/SDK"""
+    MINIMAL = "None / Minimal Impact"
+    MODERATE = "Good to Have / Moderate Impact"
+    CRITICAL = "Must Have / Strong Impact"
+
+
+class GPUDemand(str, Enum):
+    """GPU Demand Level"""
+    UNKNOWN = "Unknown"
+    MODERATE = "Moderate"
+    INTENSIVE = "Intensive"
+
+
+class GPUType(str, Enum):
+    """GPU Type in Enterprise / Cloud"""
+    NONE_GAMING = "None / Gaming GPUs"
+    HOPPER_OLDER = "Hopper GPUs or Older"
+    BLACKWELL = "Blackwell GPUs"
+
+
+class DeploymentScale(str, Enum):
+    """Deployment @ Scale Level"""
+    BETA_POC = "Beta or POC"
+    SMALL = "Small Deployment"
+    LARGE = "Large Deployed Base"
+
+
+class GovtProgramCount(str, Enum):
+    """Number of Government Programs"""
+    NONE = "None"
+    SUBCONTRACTOR = "No prime / 1+ Sub"
+    PRIME = "1+ Prime / 2+ Sub"
+
+
+class FEDRAMPCertification(str, Enum):
+    """FEDRAMP / IL Certification Level"""
+    NOT_CERTIFIED = "Not yet"
+    FEDRAMP_ONLY = "FEDRAMP Only"
+    FEDRAMP_IL = "FEDRAMP + IL 5, 6, or 7"
+
+
+class WillingnessToShare(str, Enum):
+    """Willingness to Share Learnings with NVIDIA"""
+    NOT_WILLING = "Not willing"
+    MINIMAL = "Minimal willingness / trust"
+    COMPLETE = "Complete willingness / trust"
+
+
+class ContractValue(str, Enum):
+    """Public Sector Contract Value"""
+    SMALL = "$0 - $10M"
+    MEDIUM = "$10M - $100M"
+    LARGE = "$100M+"
+
+
+class StartupFundingLevel(str, Enum):
+    """Start-up Funding Level"""
+    SMALL = "$0 - $50M"
+    MEDIUM = "$50 - $100M"
+    LARGE = "$100M+"
+
+
+class AnnualRevenueLevel(str, Enum):
+    """Annual Revenue Level"""
+    SMALL = "$0 - $1M"
+    MEDIUM = "$1 - $5M"
+    LARGE = "$5M+"

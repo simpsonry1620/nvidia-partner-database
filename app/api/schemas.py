@@ -3,7 +3,11 @@ from datetime import datetime
 from pydantic import BaseModel, EmailStr, Field, validator
 from app.models.enums import (
     AccountManagerRole, ReportType, SubscriptionFrequency, SubscriptionStatus,
-    CustomerType, CompanySize, Industry, IndustryHierarchyLevel, UserRole
+    CustomerType, CompanySize, Industry, IndustryHierarchyLevel, UserRole,
+    GenAIScoreLevel, GenAIUseCaseType, GenAIJourneyReadiness, DataScientistCount,
+    NVIDIACertificationLevel, NVAIEAdoptionReadiness, CUDASDKImpact, GPUDemand,
+    GPUType, DeploymentScale, GovtProgramCount, FEDRAMPCertification,
+    WillingnessToShare, ContractValue, StartupFundingLevel, AnnualRevenueLevel
 )
 
 
@@ -561,5 +565,187 @@ class AccountManagerCustomer(AccountManagerCustomerBase):
     updated_at: Optional[datetime] = None
     is_active: bool
 
+    class Config:
+        from_attributes = True
+
+
+# GenAI Scorecard Schemas
+class GenAIScorecardBase(BaseModel):
+    partner_id: int
+    assessment_date: Optional[datetime] = None
+    assessed_by: Optional[str] = None
+    assessment_notes: Optional[str] = None
+    
+    # Category 1: Needle-Moving Potential / Use Case
+    use_case_type: Optional[GenAIUseCaseType] = None
+    use_case_score: Optional[int] = Field(None, ge=1, le=10)
+    use_case_notes: Optional[str] = None
+    
+    # Category 2: GenAI Journey Readiness
+    journey_readiness: Optional[GenAIJourneyReadiness] = None
+    journey_readiness_score: Optional[int] = Field(None, ge=1, le=10)
+    journey_readiness_notes: Optional[str] = None
+    
+    # Category 3: # of Data Scientists / AI Developers
+    data_scientist_count: Optional[DataScientistCount] = None
+    data_scientist_score: Optional[int] = Field(None, ge=1, le=10)
+    data_scientist_notes: Optional[str] = None
+    
+    # Category 4: NVIDIA Certifications
+    nvidia_certifications: Optional[NVIDIACertificationLevel] = None
+    nvidia_certifications_score: Optional[int] = Field(None, ge=1, le=10)
+    nvidia_certifications_notes: Optional[str] = None
+    
+    # Category 5: NVAIE / CUDA / SDK Adoption Readiness
+    nvaie_adoption: Optional[NVAIEAdoptionReadiness] = None
+    nvaie_adoption_score: Optional[int] = Field(None, ge=1, le=10)
+    nvaie_adoption_notes: Optional[str] = None
+    
+    # Category 6: Impact of CUDA/SDK
+    cuda_sdk_impact: Optional[CUDASDKImpact] = None
+    cuda_sdk_impact_score: Optional[int] = Field(None, ge=1, le=10)
+    cuda_sdk_impact_notes: Optional[str] = None
+    
+    # Category 7: GPU Demand
+    gpu_demand: Optional[GPUDemand] = None
+    gpu_demand_score: Optional[int] = Field(None, ge=1, le=10)
+    gpu_demand_notes: Optional[str] = None
+    
+    # Category 8: GPUs in Enterprise / Cloud
+    gpu_type: Optional[GPUType] = None
+    gpu_type_score: Optional[int] = Field(None, ge=1, le=10)
+    gpu_type_notes: Optional[str] = None
+    
+    # Category 9: Deployment @ Scale
+    deployment_scale: Optional[DeploymentScale] = None
+    deployment_scale_score: Optional[int] = Field(None, ge=1, le=10)
+    deployment_scale_notes: Optional[str] = None
+    
+    # Category 10: Number of Govt Programs (Prime / Sub)
+    govt_programs: Optional[GovtProgramCount] = None
+    govt_programs_score: Optional[int] = Field(None, ge=1, le=10)
+    govt_programs_notes: Optional[str] = None
+    
+    # Category 11: Certified for FEDRAMP or IL 5/6/7
+    fedramp_certification: Optional[FEDRAMPCertification] = None
+    fedramp_certification_score: Optional[int] = Field(None, ge=1, le=10)
+    fedramp_certification_notes: Optional[str] = None
+    
+    # Category 12: Willingness to Share Learnings with NVIDIA
+    willingness_to_share: Optional[WillingnessToShare] = None
+    willingness_to_share_score: Optional[int] = Field(None, ge=1, le=10)
+    willingness_to_share_notes: Optional[str] = None
+    
+    # Category 13: Public Sector Contracts (Total Award Ceiling)
+    contract_value: Optional[ContractValue] = None
+    contract_value_score: Optional[int] = Field(None, ge=1, le=10)
+    contract_value_notes: Optional[str] = None
+    
+    # Category 14: Start-up Funding
+    startup_funding: Optional[StartupFundingLevel] = None
+    startup_funding_score: Optional[int] = Field(None, ge=1, le=10)
+    startup_funding_notes: Optional[str] = None
+    
+    # Category 15: Annual Revenue
+    annual_revenue_level: Optional[AnnualRevenueLevel] = None
+    annual_revenue_score: Optional[int] = Field(None, ge=1, le=10)
+    annual_revenue_notes: Optional[str] = None
+
+
+class GenAIScorecardCreate(GenAIScorecardBase):
+    """Schema for creating a new GenAI Scorecard"""
+    pass
+
+
+class GenAIScorecardUpdate(BaseModel):
+    """Schema for updating an existing GenAI Scorecard"""
+    assessment_date: Optional[datetime] = None
+    assessed_by: Optional[str] = None
+    assessment_notes: Optional[str] = None
+    
+    # Category scores and notes (all optional for partial updates)
+    use_case_type: Optional[GenAIUseCaseType] = None
+    use_case_score: Optional[int] = Field(None, ge=1, le=10)
+    use_case_notes: Optional[str] = None
+    
+    journey_readiness: Optional[GenAIJourneyReadiness] = None
+    journey_readiness_score: Optional[int] = Field(None, ge=1, le=10)
+    journey_readiness_notes: Optional[str] = None
+    
+    data_scientist_count: Optional[DataScientistCount] = None
+    data_scientist_score: Optional[int] = Field(None, ge=1, le=10)
+    data_scientist_notes: Optional[str] = None
+    
+    nvidia_certifications: Optional[NVIDIACertificationLevel] = None
+    nvidia_certifications_score: Optional[int] = Field(None, ge=1, le=10)
+    nvidia_certifications_notes: Optional[str] = None
+    
+    nvaie_adoption: Optional[NVAIEAdoptionReadiness] = None
+    nvaie_adoption_score: Optional[int] = Field(None, ge=1, le=10)
+    nvaie_adoption_notes: Optional[str] = None
+    
+    cuda_sdk_impact: Optional[CUDASDKImpact] = None
+    cuda_sdk_impact_score: Optional[int] = Field(None, ge=1, le=10)
+    cuda_sdk_impact_notes: Optional[str] = None
+    
+    gpu_demand: Optional[GPUDemand] = None
+    gpu_demand_score: Optional[int] = Field(None, ge=1, le=10)
+    gpu_demand_notes: Optional[str] = None
+    
+    gpu_type: Optional[GPUType] = None
+    gpu_type_score: Optional[int] = Field(None, ge=1, le=10)
+    gpu_type_notes: Optional[str] = None
+    
+    deployment_scale: Optional[DeploymentScale] = None
+    deployment_scale_score: Optional[int] = Field(None, ge=1, le=10)
+    deployment_scale_notes: Optional[str] = None
+    
+    govt_programs: Optional[GovtProgramCount] = None
+    govt_programs_score: Optional[int] = Field(None, ge=1, le=10)
+    govt_programs_notes: Optional[str] = None
+    
+    fedramp_certification: Optional[FEDRAMPCertification] = None
+    fedramp_certification_score: Optional[int] = Field(None, ge=1, le=10)
+    fedramp_certification_notes: Optional[str] = None
+    
+    willingness_to_share: Optional[WillingnessToShare] = None
+    willingness_to_share_score: Optional[int] = Field(None, ge=1, le=10)
+    willingness_to_share_notes: Optional[str] = None
+    
+    contract_value: Optional[ContractValue] = None
+    contract_value_score: Optional[int] = Field(None, ge=1, le=10)
+    contract_value_notes: Optional[str] = None
+    
+    startup_funding: Optional[StartupFundingLevel] = None
+    startup_funding_score: Optional[int] = Field(None, ge=1, le=10)
+    startup_funding_notes: Optional[str] = None
+    
+    annual_revenue_level: Optional[AnnualRevenueLevel] = None
+    annual_revenue_score: Optional[int] = Field(None, ge=1, le=10)
+    annual_revenue_notes: Optional[str] = None
+
+
+class GenAIScorecard(GenAIScorecardBase):
+    """Schema for returning a GenAI Scorecard with metadata"""
+    id: int
+    total_score: Optional[int] = None  # Calculated total score
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    is_active: bool
+
+    class Config:
+        from_attributes = True
+
+
+class GenAIScorecardSummary(BaseModel):
+    """Simplified scorecard summary for list views"""
+    id: int
+    partner_id: int
+    assessment_date: datetime
+    assessed_by: Optional[str] = None
+    total_score: Optional[int] = None
+    created_at: datetime
+    is_active: bool
+    
     class Config:
         from_attributes = True

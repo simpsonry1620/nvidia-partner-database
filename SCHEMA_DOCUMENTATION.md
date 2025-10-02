@@ -47,6 +47,27 @@ The NVIDIA Partner Database is designed to store and manage information about NV
 | `nvidia_cagr` | Float | ❌ | NVIDIA business CAGR |
 | `top_government_customers` | ARRAY(String) | ❌ | Top 3 government customers |
 | `primary_industries` | ARRAY(String) | ❌ | Primary industries served |
+| **External System URLs** | | | |
+| `salesforce_url` | String(500) | ❌ | Salesforce partner record URL |
+| `govwin_url` | String(500) | ❌ | GovWin partner profile URL |
+| `usaspending_url` | String(500) | ❌ | USASpending.gov partner URL |
+| `linkedin_url` | String(500) | ❌ | LinkedIn company profile URL |
+| **Ownership Information** | | | |
+| `account_owner` | String(255) | ❌ | Account owner name |
+| `sa_owner` | String(255) | ❌ | Solutions Architect owner name |
+| **Employee Counts by Department** | | | |
+| `sales_employee_count` | Integer | ❌ | Number of sales employees |
+| `developer_employee_count` | Integer | ❌ | Number of developer employees |
+| `business_development_employee_count` | Integer | ❌ | Number of business development employees |
+| `support_employee_count` | Integer | ❌ | Number of support employees |
+| `other_employee_count` | Integer | ❌ | Number of other employees |
+| **Employee Growth Metrics (1 Year)** | | | |
+| `sales_employee_1yr_growth` | Float | ❌ | Sales employee 1-year growth % |
+| `developer_employee_1yr_growth` | Float | ❌ | Developer employee 1-year growth % |
+| `business_development_employee_1yr_growth` | Float | ❌ | Business development employee 1-year growth % |
+| `support_employee_1yr_growth` | Float | ❌ | Support employee 1-year growth % |
+| `other_employee_1yr_growth` | Float | ❌ | Other employee 1-year growth % |
+| **Metadata** | | | |
 | `created_at` | DateTime | ✅ | Record creation timestamp |
 | `updated_at` | DateTime | ✅ | Record update timestamp |
 | `is_active` | Boolean | ✅ | Soft delete flag |
@@ -56,6 +77,8 @@ The NVIDIA Partner Database is designed to store and manage information about NV
 - Partner type and tier are optional but recommended for categorization
 - Revenue fields should be in USD (millions)
 - CAGR values should be percentages (e.g., 15.5 for 15.5%)
+- Growth metrics should be percentages (e.g., 10.5 for 10.5% growth)
+- External URLs should be complete URLs including protocol (https://)
 
 #### 2. **customers** - NVIDIA End Customer Information
 **Purpose**: Store information about NVIDIA end customers including industry focus and technology adoption.
@@ -185,6 +208,110 @@ The NVIDIA Partner Database is designed to store and manage information about NV
 | `is_active` | Boolean | ✅ | Active status flag |
 | `created_at` | DateTime | ✅ | Record creation timestamp |
 
+#### 8. **genai_scorecards** - GenAI/Agentic AI Partner Scorecards
+**Purpose**: Track GenAI/Agentic AI assessment scorecards for partners to evaluate momentum and engagement potential.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `id` | Integer | ✅ | Primary key, auto-increment |
+| `partner_id` | Integer | ✅ | Foreign key to partners.id |
+| **Assessment Metadata** | | | |
+| `assessment_date` | DateTime | ✅ | Date of assessment |
+| `assessed_by` | String(255) | ❌ | Name of person who performed assessment |
+| `assessment_notes` | Text | ❌ | Overall notes about the assessment |
+| **Category 1: Needle-Moving Potential** | | | |
+| `use_case_type` | Enum(GenAIUseCaseType) | ❌ | Use case classification |
+| `use_case_score` | Integer | ❌ | Score: 1, 5, or 10 |
+| `use_case_notes` | Text | ❌ | Category notes |
+| **Category 2: GenAI Journey Readiness** | | | |
+| `journey_readiness` | Enum(GenAIJourneyReadiness) | ❌ | Readiness level |
+| `journey_readiness_score` | Integer | ❌ | Score: 1, 5, or 10 |
+| `journey_readiness_notes` | Text | ❌ | Category notes |
+| **Category 3: Data Scientists / AI Developers** | | | |
+| `data_scientist_count` | Enum(DataScientistCount) | ❌ | Team size |
+| `data_scientist_score` | Integer | ❌ | Score: 1, 5, or 10 |
+| `data_scientist_notes` | Text | ❌ | Category notes |
+| **Category 4: NVIDIA Certifications** | | | |
+| `nvidia_certifications` | Enum(NVIDIACertificationLevel) | ❌ | Certification level |
+| `nvidia_certifications_score` | Integer | ❌ | Score: 1, 5, or 10 |
+| `nvidia_certifications_notes` | Text | ❌ | Category notes |
+| **Category 5: NVAIE / CUDA / SDK Adoption** | | | |
+| `nvaie_adoption` | Enum(NVAIEAdoptionReadiness) | ❌ | Adoption readiness |
+| `nvaie_adoption_score` | Integer | ❌ | Score: 1, 5, or 10 |
+| `nvaie_adoption_notes` | Text | ❌ | Category notes |
+| **Category 6: Impact of CUDA/SDK** | | | |
+| `cuda_sdk_impact` | Enum(CUDASDKImpact) | ❌ | Impact level |
+| `cuda_sdk_impact_score` | Integer | ❌ | Score: 1, 5, or 10 |
+| `cuda_sdk_impact_notes` | Text | ❌ | Category notes |
+| **Category 7: GPU Demand** | | | |
+| `gpu_demand` | Enum(GPUDemand) | ❌ | Demand level |
+| `gpu_demand_score` | Integer | ❌ | Score: 1, 5, or 10 |
+| `gpu_demand_notes` | Text | ❌ | Category notes |
+| **Category 8: GPUs in Enterprise / Cloud** | | | |
+| `gpu_type` | Enum(GPUType) | ❌ | GPU type/generation |
+| `gpu_type_score` | Integer | ❌ | Score: 1, 5, or 10 |
+| `gpu_type_notes` | Text | ❌ | Category notes |
+| **Category 9: Deployment @ Scale** | | | |
+| `deployment_scale` | Enum(DeploymentScale) | ❌ | Deployment status |
+| `deployment_scale_score` | Integer | ❌ | Score: 1, 5, or 10 |
+| `deployment_scale_notes` | Text | ❌ | Category notes |
+| **Category 10: Government Programs** | | | |
+| `govt_programs` | Enum(GovtProgramCount) | ❌ | Program participation |
+| `govt_programs_score` | Integer | ❌ | Score: 1, 5, or 10 |
+| `govt_programs_notes` | Text | ❌ | Category notes |
+| **Category 11: FEDRAMP / IL Certification** | | | |
+| `fedramp_certification` | Enum(FEDRAMPCertification) | ❌ | Certification status |
+| `fedramp_certification_score` | Integer | ❌ | Score: 1, 5, or 10 |
+| `fedramp_certification_notes` | Text | ❌ | Category notes |
+| **Category 12: Willingness to Share** | | | |
+| `willingness_to_share` | Enum(WillingnessToShare) | ❌ | Sharing willingness |
+| `willingness_to_share_score` | Integer | ❌ | Score: 1, 5, or 10 |
+| `willingness_to_share_notes` | Text | ❌ | Category notes |
+| **Category 13: Public Sector Contracts** | | | |
+| `contract_value` | Enum(ContractValue) | ❌ | Contract ceiling |
+| `contract_value_score` | Integer | ❌ | Score: 1, 5, or 10 |
+| `contract_value_notes` | Text | ❌ | Category notes |
+| **Category 14: Start-up Funding** | | | |
+| `startup_funding` | Enum(StartupFundingLevel) | ❌ | Funding level |
+| `startup_funding_score` | Integer | ❌ | Score: 1, 5, or 10 |
+| `startup_funding_notes` | Text | ❌ | Category notes |
+| **Category 15: Annual Revenue** | | | |
+| `annual_revenue_level` | Enum(AnnualRevenueLevel) | ❌ | Revenue level |
+| `annual_revenue_score` | Integer | ❌ | Score: 1, 5, or 10 |
+| `annual_revenue_notes` | Text | ❌ | Category notes |
+| **Calculated Fields** | | | |
+| `total_score` | Integer | ❌ | Sum of all category scores (max 150) |
+| **Metadata** | | | |
+| `created_at` | DateTime | ✅ | Record creation timestamp |
+| `updated_at` | DateTime | ✅ | Record update timestamp |
+| `is_active` | Boolean | ✅ | Soft delete flag |
+
+**Business Rules:**
+- Each scorecard is linked to a specific partner via `partner_id`
+- Scores range from 1 (low) to 10 (high) with 5 being medium
+- Each category has three scoring levels: 1, 5, or 10 points
+- Total score is automatically calculated from all category scores (max 150 points)
+- Multiple scorecards can be created for a partner to track progress over time
+- Scorecards help prioritize partners for GenAI/Agentic AI engagement
+- Assessment methodology adapted from HCLS team scorecard approach
+
+**Scorecard Categories:**
+1. **Needle-Moving Potential**: Use case impact (Common → Differentiated → Needle Moving)
+2. **GenAI Journey Readiness**: Technology maturity (LLM/ChatBot → Reasoning/1 Agent → Team of Agents)
+3. **Data Scientists/AI Developers**: Team size (1-10 → 10-100 → 100+)
+4. **NVIDIA Certifications**: Program participation (None → 1 → 2+)
+5. **NVAIE/CUDA/SDK Adoption**: Technology adoption (Aware → Limited → Extensive)
+6. **CUDA/SDK Impact**: Business criticality (Minimal → Moderate → Critical)
+7. **GPU Demand**: Resource requirements (Unknown → Moderate → Intensive)
+8. **GPU Type**: Infrastructure level (None/Gaming → Hopper/Older → Blackwell)
+9. **Deployment @ Scale**: Production status (Beta/POC → Small → Large)
+10. **Government Programs**: Contract participation (None → Subcontractor → Prime)
+11. **FEDRAMP/IL Certification**: Security clearance (Not yet → FEDRAMP → FEDRAMP+IL)
+12. **Willingness to Share**: Partnership openness (Not willing → Minimal → Complete)
+13. **Public Sector Contracts**: Contract value ($0-10M → $10-100M → $100M+)
+14. **Start-up Funding**: Funding level ($0-50M → $50-100M → $100M+)
+15. **Annual Revenue**: Revenue scale ($0-1M → $1-5M → $5M+)
+
 ---
 
 ## 🔗 **Table Relationships**
@@ -192,6 +319,7 @@ The NVIDIA Partner Database is designed to store and manage information about NV
 ### **One-to-Many Relationships:**
 - `partners` → `partner_competencies` (one partner can have many competencies)
 - `partners` → `partner_software` (one partner can use many software components)
+- `partners` → `genai_scorecards` (one partner can have many scorecard assessments over time)
 - `customers` → `customer_software` (one customer can use many software components)
 - `competencies` → `partner_competencies` (one competency can be held by many partners)
 - `software_stack` → `partner_software` (one software component can be used by many partners)
@@ -354,5 +482,5 @@ The customer table supports a hierarchical structure through the `parent_custome
 
 ---
 
-*Last Updated: December 2024*
-*Version: 1.0*
+*Last Updated: October 2025*
+*Version: 1.2 - Added GenAI Scorecard table for partner assessment and prioritization*

@@ -28,9 +28,16 @@ The NVIDIA Partner Database now has automated backups running every 2 hours to e
 - **Password**: `postgres`
 
 ### Retention Policy
-- **Backup Retention**: 7 days
-- **Automatic Cleanup**: Old backups are automatically removed
+- **Recent Backup Retention**: 7 days (all backups kept)
+- **Weekly Retention**: At least one backup per week kept indefinitely
+- **Automatic Cleanup**: Intelligent cleanup preserves weekly backups
 - **Compression**: All backups are compressed with gzip to save space
+
+#### Retention Strategy Details
+1. **Recent Backups (0-7 days)**: All backups are retained
+2. **Historical Backups (>7 days)**: Most recent backup from each week is kept
+3. **Weekly Selection**: Uses ISO week numbering (Monday = start of week)
+4. **Cleanup Logic**: Removes redundant backups while preserving weekly snapshots
 
 ## Backup Process
 
@@ -38,8 +45,15 @@ The NVIDIA Partner Database now has automated backups running every 2 hours to e
 2. **Database Dump**: Creates SQL dump using `pg_dump`
 3. **Compression**: Compresses backup file with gzip
 4. **Verification**: Confirms backup file integrity
-5. **Cleanup**: Removes backups older than 7 days
+5. **Intelligent Cleanup**: Removes old backups while preserving weekly snapshots
 6. **Logging**: Records all operations in backup log
+
+### Cleanup Process Details
+- **Recent Protection**: All backups from last 7 days are preserved
+- **Weekly Categorization**: Older backups are grouped by ISO week number
+- **Smart Retention**: Most recent backup from each week is kept
+- **Redundancy Removal**: All other old backups are safely deleted
+- **Logging**: Cleanup actions are logged with details of kept/deleted files
 
 ## Manual Backup Commands
 
@@ -120,3 +134,5 @@ crontab -r
 ## Contact
 
 For backup system issues or modifications, contact the backend team.
+
+

@@ -4,9 +4,9 @@ from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 
 from app.core.config import settings
-from app.api import partners, customers_simple, account_managers, reports, subscriptions, industry_hierarchies, users
+from app.api import partners, customers_simple, account_managers, reports, subscriptions, industry_hierarchies, users, genai_scorecards
 from app.db.database import engine
-from app.models import partner, customer, account_manager, report, subscription, account_manager_partner, account_manager_customer, industry_hierarchy, user
+from app.models import partner, customer, account_manager, report, subscription, account_manager_partner, account_manager_customer, industry_hierarchy, user, genai_scorecard
 
 
 @asynccontextmanager
@@ -23,6 +23,7 @@ async def lifespan(app: FastAPI):
     account_manager_customer.Base.metadata.create_all(bind=engine)
     industry_hierarchy.Base.metadata.create_all(bind=engine)
     user.Base.metadata.create_all(bind=engine)
+    genai_scorecard.Base.metadata.create_all(bind=engine)
     print("Database tables created successfully!")
     
     yield
@@ -56,6 +57,7 @@ app.include_router(reports.router, prefix="/api/v1")
 app.include_router(subscriptions.router, prefix="/api/v1")
 app.include_router(industry_hierarchies.router, prefix="/api/v1")
 app.include_router(users.router, prefix="/api/v1")
+app.include_router(genai_scorecards.router, prefix="/api/v1")
 
 
 @app.get("/")

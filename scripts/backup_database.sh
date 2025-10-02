@@ -27,6 +27,61 @@ log_message() {
     echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" | tee -a "$LOG_FILE"
 }
 
+# Function to clean up old backups with weekly retention
+cleanup_old_backups() {
+    local temp_dir="/tmp/backup_cleanup_$$"
+    mkdir -p "$temp_dir"
+    
+    # Get current time for calculations
+    local current_time=$(date +%s)
+    local seven_days_ago=$((current_time - (7 * 24 * 3600)))
+    
+    log_message "Starting backup cleanup with weekly retention..."
+    
+    # Find all backup files older than 7 days
+    find "$BACKUP_DIR" -name "backup_${DB_NAME}_*.sql.gz" -type f | while read -r backup_file; do
+        # Extract timestamp from filename
+        local filename=$(basename "$backup_file")
+        local timestamp=$(echo "$filename" | sed -n 's/backup_'${DB_NAME}'_\([0-9]\{8\}_[0-9]\{6\}\)\.sql\.gz/\1/p')
+        
+        if [ -n "$timestamp" ]; then
+            # Convert timestamp to epoch time
+            local backup_date=$(echo "$timestamp" | cut -d'_' -f1)
+            local backup_time=$(echo "$timestamp" | cut -d'_' -f2)
+            local formatted_datetime="${backup_date:0:4}-${backup_date:4:2}-${backup_date:6:2} ${backup_time:0:2}:${backup_time:2:2}:${backup_time:4:2}"
+            local backup_epoch=$(date -d "$formatted_datetime" +%s 2>/dev/null)
+            
+            if [ -n "$backup_epoch" ] && [ "$backup_epoch" -lt "$seven_days_ago" ]; then
+                # This backup is older than 7 days, categorize by week
+                local week_year=$(date -d "$formatted_datetime" +%Y-%V)
+                echo "$backup_epoch $backup_file" >> "$temp_dir/week_${week_year}.txt"
+            fi
+        fi
+    done
+    
+    # For each week, keep only the most recent backup
+    for week_file in "$temp_dir"/week_*.txt; do
+        if [ -f "$week_file" ]; then
+            # Sort by timestamp (first column) and keep all but the most recent
+            sort -n "$week_file" | head -n -1 | while read -r epoch file_path; do
+                if [ -f "$file_path" ]; then
+                    log_message "Deleting old backup: $(basename "$file_path")"
+                    rm -f "$file_path"
+                fi
+            done
+            
+            # Log which backup we're keeping for this week
+            local kept_backup=$(sort -n "$week_file" | tail -n 1 | cut -d' ' -f2-)
+            if [ -n "$kept_backup" ]; then
+                log_message "Keeping weekly backup: $(basename "$kept_backup")"
+            fi
+        fi
+    done
+    
+    # Clean up temporary directory
+    rm -rf "$temp_dir"
+}
+
 # Start backup process
 log_message "Starting database backup..."
 
@@ -48,9 +103,9 @@ if docker exec "$CONTAINER_NAME" pg_dump -U "$DB_USER" "$DB_NAME" > "$BACKUP_FIL
     COMPRESSED_SIZE=$(du -h "${BACKUP_FILE}.gz" | cut -f1)
     log_message "Backup compressed: ${BACKUP_FILE}.gz (Size: $COMPRESSED_SIZE)"
     
-    # Clean up old backups (keep only last 7 days)
-    find "$BACKUP_DIR" -name "backup_${DB_NAME}_*.sql.gz" -mtime +$RETENTION_DAYS -delete 2>/dev/null
-    log_message "Cleaned up backups older than $RETENTION_DAYS days"
+    # Clean up old backups with weekly retention
+    cleanup_old_backups
+    log_message "Cleaned up old backups (kept recent $RETENTION_DAYS days + one per week)"
     
 else
     log_message "ERROR: Database backup failed"
