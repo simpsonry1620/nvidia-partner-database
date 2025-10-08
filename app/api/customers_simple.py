@@ -92,21 +92,14 @@ def list_customers(
         OFFSET :skip LIMIT :limit
     """
     
-    # Use raw connection to bypass SQLAlchemy enum validation entirely
-    connection = db.connection()
-    cursor = connection.cursor()
-    cursor.execute(sql, params)
+    # Execute using SQLAlchemy text() to bypass enum validation
+    result = db.execute(text(sql), params)
     
-    # Get column names
-    columns = [desc[0] for desc in cursor.description]
-    
-    # Fetch all rows and convert to list of dicts
+    # Convert rows to list of dicts
     customers = []
-    for row in cursor.fetchall():
-        customer_dict = dict(zip(columns, row))
-        customers.append(row_to_dict(customer_dict))
+    for row in result:
+        customers.append(row_to_dict(row))
     
-    cursor.close()
     return customers
 
 
@@ -275,21 +268,13 @@ def get_customers_hierarchy_level_0_simple(db: Session = Depends(get_db)):
         LIMIT 1000
     """
     
-    # Use raw connection to bypass SQLAlchemy entirely
-    connection = db.connection()
-    cursor = connection.cursor()
-    cursor.execute(sql)
+    # Use SQLAlchemy text() to execute query
+    result = db.execute(text(sql))
     
-    # Get column names
-    columns = [desc[0] for desc in cursor.description]
-    
-    # Fetch all rows and convert to list of dicts
+    # Convert rows to list of dicts
     customers = []
-    for row in cursor.fetchall():
-        customer_dict = dict(zip(columns, row))
-        customers.append(customer_dict)
-    
-    cursor.close()
+    for row in result:
+        customers.append(row_to_dict(row))
     
     return {
         "customers": customers,
@@ -303,10 +288,6 @@ def get_customers_hierarchy_level_0_working(db: Session = Depends(get_db)):
     """Working endpoint for hierarchy_level=0 - completely bypasses enum validation"""
     
     try:
-        # Use raw connection to bypass SQLAlchemy entirely
-        connection = db.connection()
-        cursor = connection.cursor()
-        
         # Query that only selects safe fields (no enum fields)
         sql = """
             SELECT 
@@ -323,18 +304,19 @@ def get_customers_hierarchy_level_0_working(db: Session = Depends(get_db)):
             LIMIT 1000
         """
         
-        cursor.execute(sql)
+        # Use SQLAlchemy text() to execute query
+        result = db.execute(text(sql))
         
-        # Get column names
-        columns = [desc[0] for desc in cursor.description]
-        
-        # Fetch all rows and convert to list of dicts
+        # Convert rows to list of dicts
         customers = []
-        for row in cursor.fetchall():
-            customer_dict = dict(zip(columns, row))
-            customers.append(customer_dict)
+        columns = None
+        for row in result:
+            if columns is None:
+                columns = list(row._mapping.keys())
+            customers.append(row_to_dict(row))
         
-        cursor.close()
+        if columns is None:
+            columns = []
         
         return {
             "success": True,

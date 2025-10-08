@@ -123,11 +123,9 @@ async def get_customers_hierarchy_level_0_working():
     
     try:
         from app.db.database import get_db
-        db = next(get_db())
+        from sqlalchemy import text
         
-        # Use raw connection to bypass SQLAlchemy entirely
-        connection = db.connection()
-        cursor = connection.cursor()
+        db = next(get_db())
         
         # Query that only selects safe fields (no enum fields)
         sql = """
@@ -145,19 +143,22 @@ async def get_customers_hierarchy_level_0_working():
             LIMIT 1000
         """
         
-        cursor.execute(sql)
+        # Use SQLAlchemy text() to execute query
+        result = db.execute(text(sql))
         
-        # Get column names
-        columns = [desc[0] for desc in cursor.description]
-        
-        # Fetch all rows and convert to list of dicts
+        # Convert rows to list of dicts
         customers = []
-        for row in cursor.fetchall():
-            customer_dict = dict(zip(columns, row))
+        columns = None
+        for row in result:
+            if columns is None:
+                columns = list(row._mapping.keys())
+            customer_dict = dict(row._mapping)
             customers.append(customer_dict)
         
-        cursor.close()
         db.close()
+        
+        if columns is None:
+            columns = []
         
         return {
             "success": True,
