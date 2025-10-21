@@ -81,6 +81,65 @@ The NVIDIA Partner Database is designed to store and manage information about NV
 - External URLs should be complete URLs including protocol (https://)
 
 #### 2. **customers** - NVIDIA End Customer Information
+#### 3. **events** - NVIDIA Events, Conferences, Webinars, Workshops
+**Purpose**: Store information about NVIDIA events for participation tracking and analytics.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `id` | Integer | ✅ | Primary key, auto-increment |
+| `name` | String(255) | ✅ | Event name |
+| `event_code` | String(100) | ❌ | Unique event code |
+| `description` | Text | ❌ | Event description |
+| `event_type` | Enum(EventType) | ✅ | Event type (Conference, Workshop, etc.) |
+| `start_date` | DateTime | ✅ | Event start date/time |
+| `end_date` | DateTime | ✅ | Event end date/time |
+| `location` | String(255) | ❌ | Location description |
+| `venue` | String(255) | ❌ | Venue name |
+| `city` | String(100) | ❌ | City |
+| `state` | String(100) | ❌ | State/Province |
+| `country` | String(100) | ❌ | Country |
+| `is_virtual` | Boolean | ✅ | Virtual event flag |
+| `expected_attendees` | Integer | ❌ | Expected headcount |
+| `actual_attendees` | Integer | ❌ | Actual headcount |
+| `website_url` | String(500) | ❌ | Event website |
+| `registration_url` | String(500) | ❌ | Registration page |
+| `created_at` | DateTime | ✅ | Record creation timestamp |
+| `updated_at` | DateTime | ✅ | Record update timestamp |
+| `is_active` | Boolean | ✅ | Soft delete flag |
+
+Constraints/Indexes:
+- CHECK: `start_date < end_date`
+- Indexes: `event_code` (unique), `event_type`, `start_date`, `name`
+
+#### 4. **event_attendance** - Organizational Participation in Events
+**Purpose**: Track customer/partner participation at the company level with optional linking.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `id` | Integer | ✅ | Primary key, auto-increment |
+| `event_id` | Integer | ✅ | FK → `events.id` (ON DELETE CASCADE) |
+| `customer_id` | Integer | ❌ | FK → `customers.id` (ON DELETE SET NULL) |
+| `partner_id` | Integer | ❌ | FK → `partners.id` (ON DELETE SET NULL) |
+| `company_name` | String(255) | ✅ | Company/agency name |
+| `participation_type` | Enum(ParticipationType) | ✅ | Attendee/Sponsor/Exhibitor/Speaker |
+| `registration_status` | Enum(RegistrationStatus) | ✅ | Registered/Confirmed/Attended/No-Show/Cancelled |
+| `registered` | Integer | ❌ | People registered |
+| `attended` | Integer | ❌ | People attended |
+| `sponsorship_level` | Enum(SponsorshipLevel) | ❌ | Sponsorship level |
+| `booth_number` | String(50) | ❌ | Booth number |
+| `booth_size` | String(50) | ❌ | Booth size text |
+| `exhibit_category` | String(100) | ❌ | Exhibit category |
+| `sessions_attended` | ARRAY(String) | ❌ | Session names/IDs |
+| `meetings_scheduled` | Integer | ❌ | Meetings scheduled |
+| `notes` | Text | ❌ | Additional notes |
+| `created_at` | DateTime | ✅ | Record creation timestamp |
+| `updated_at` | DateTime | ✅ | Record update timestamp |
+| `is_active` | Boolean | ✅ | Soft delete flag |
+
+Indexes:
+- `event_id`, `customer_id`, `partner_id`, `company_name`, `participation_type`, `registration_status`
+- Composite partial: `(event_id, customer_id) WHERE customer_id IS NOT NULL`
+- Composite partial: `(event_id, partner_id) WHERE partner_id IS NOT NULL`
 **Purpose**: Store information about NVIDIA end customers including industry focus and technology adoption.
 
 | Field | Type | Required | Description |
@@ -399,6 +458,37 @@ The NVIDIA Partner Database is designed to store and manage information about NV
 - `EVALUATING` ("Evaluating")
 - `PLANNING` ("Planning")
 
+### **EventType Enum:**
+- `CONFERENCE` ("Conference")
+- `WORKSHOP` ("Workshop")
+- `WEBINAR` ("Webinar")
+- `TRADE_SHOW` ("Trade Show")
+- `TRAINING` ("Training")
+- `MEETUP` ("Meetup")
+- `SUMMIT` ("Summit")
+- `EXPO` ("Expo")
+
+### **ParticipationType Enum:**
+- `ATTENDEE` ("Attendee")
+- `SPONSOR` ("Sponsor")
+- `EXHIBITOR` ("Exhibitor")
+- `SPEAKER` ("Speaker")
+
+### **RegistrationStatus Enum:**
+- `REGISTERED` ("Registered")
+- `CONFIRMED` ("Confirmed")
+- `ATTENDED` ("Attended")
+- `NO_SHOW` ("No-Show")
+- `CANCELLED` ("Cancelled")
+
+### **SponsorshipLevel Enum:**
+- `PLATINUM` ("Platinum")
+- `GOLD` ("Gold")
+- `SILVER` ("Silver")
+- `BRONZE` ("Bronze")
+- `DIAMOND` ("Diamond")
+- `PRESENTING` ("Presenting")
+
 ---
 
 ## 🔍 **Search and Analytics Requirements**
@@ -483,4 +573,4 @@ The customer table supports a hierarchical structure through the `parent_custome
 ---
 
 *Last Updated: October 2025*
-*Version: 1.2 - Added GenAI Scorecard table for partner assessment and prioritization*
+*Version: 1.3 - Added Events and Event Attendance tables and enums*

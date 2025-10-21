@@ -6,6 +6,7 @@ import numpy as np
 
 from app.db.database import get_db
 from app.models.customer import Customer
+from app.models.customer_alias import CustomerAlias
 from app.api.schemas import CustomerCreate, CustomerUpdate, Customer as CustomerSchema, VectorSearchRequest, VectorSearchResponse
 
 router = APIRouter(prefix="/customers", tags=["customers"])
@@ -186,6 +187,64 @@ def list_customers_under(ancestor_id: int, db: Session = Depends(get_db)):
         | (Customer.level3_customer_id == ancestor_id)
     ).all()
     return results
+
+
+@router.get("/search/by-name", response_model=List[CustomerSchema])
+def search_customers_by_name(
+    q: str = Query(..., min_length=1),
+    include_aliases: bool = Query(True),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=1000),
+    db: Session = Depends(get_db)
+):
+    """
+    Search for customers by name, canonical_name, or aliases.
+    
+    Search order:
+    1. customer.name (exact and partial match)
+    2. customer.canonical_name (exact and partial match)
+    3. customer_aliases.alias_name (if include_aliases=true)
+    
+    All searches are case-insensitive.
+    """
+    search_term = f"%{q}%"
+    
+    if include_aliases:
+        # Search across name, canonical_name, and aliases
+        # Get customers matching name or canonical_name
+        customers = db.query(Customer).filter(
+            Customer.is_active == True,
+            (func.lower(Customer.name).like(func.lower(search_term)) |
+             func.lower(Customer.canonical_name).like(func.lower(search_term)))
+        ).offset(skip).limit(limit).all()
+        
+        # Also search by aliases - get customer IDs that match aliases
+        alias_matches = db.query(CustomerAlias.customer_id).distinct().filter(
+            CustomerAlias.is_active == True,
+            func.lower(CustomerAlias.alias_name).like(func.lower(search_term))
+        ).all()
+        
+        alias_customer_ids = [match[0] for match in alias_matches]
+        
+        if alias_customer_ids:
+            # Get customers by alias matches, excluding those already found
+            existing_ids = {c.id for c in customers}
+            additional_customers = db.query(Customer).filter(
+                Customer.id.in_(alias_customer_ids),
+                Customer.id.notin_(existing_ids),
+                Customer.is_active == True
+            ).offset(skip).limit(limit).all()
+            
+            customers = customers + additional_customers
+    else:
+        # Search only in name and canonical_name
+        customers = db.query(Customer).filter(
+            Customer.is_active == True,
+            (func.lower(Customer.name).like(func.lower(search_term)) |
+             func.lower(Customer.canonical_name).like(func.lower(search_term)))
+        ).offset(skip).limit(limit).all()
+    
+    return customers
 
 
 @router.get("/{customer_id}")

@@ -1,13 +1,14 @@
 from typing import List, Optional, Dict, Any
 from datetime import datetime
-from pydantic import BaseModel, EmailStr, Field, validator
+from pydantic import BaseModel, EmailStr, Field, validator, model_validator
 from app.models.enums import (
     AccountManagerRole, ReportType, SubscriptionFrequency, SubscriptionStatus,
     CustomerType, CompanySize, Industry, IndustryHierarchyLevel, UserRole,
     GenAIScoreLevel, GenAIUseCaseType, GenAIJourneyReadiness, DataScientistCount,
     NVIDIACertificationLevel, NVAIEAdoptionReadiness, CUDASDKImpact, GPUDemand,
     GPUType, DeploymentScale, GovtProgramCount, FEDRAMPCertification,
-    WillingnessToShare, ContractValue, StartupFundingLevel, AnnualRevenueLevel
+    WillingnessToShare, ContractValue, StartupFundingLevel, AnnualRevenueLevel,
+    EventType, ParticipationType, RegistrationStatus, SponsorshipLevel
 )
 
 
@@ -200,6 +201,9 @@ class CustomerBase(BaseModel):
     industry: Optional[Industry] = None
     sub_industry: Optional[str] = None
     
+    # Canonical name from authoritative source (all optional)
+    canonical_name: Optional[str] = None
+    
     # Business metrics (all optional)
     revenue: Optional[float] = None
     employees: Optional[int] = None
@@ -247,6 +251,9 @@ class CustomerUpdate(BaseModel):
     # LEGACY: Keep for backward compatibility during migration
     industry: Optional[Industry] = None
     sub_industry: Optional[str] = None
+    
+    # Canonical name from authoritative source (all optional)
+    canonical_name: Optional[str] = None
     
     # Business metrics
     revenue: Optional[float] = None
@@ -747,5 +754,169 @@ class GenAIScorecardSummary(BaseModel):
     created_at: datetime
     is_active: bool
     
+    class Config:
+        from_attributes = True
+
+
+# Event Schemas
+class EventBase(BaseModel):
+    name: str
+    event_code: Optional[str] = None
+    description: Optional[str] = None
+    event_type: EventType
+    start_date: datetime
+    end_date: datetime
+    location: Optional[str] = None
+    venue: Optional[str] = None
+    city: Optional[str] = None
+    state: Optional[str] = None
+    country: Optional[str] = None
+    is_virtual: bool = False
+    expected_attendees: Optional[int] = None
+    actual_attendees: Optional[int] = None
+    website_url: Optional[str] = None
+    registration_url: Optional[str] = None
+
+    @model_validator(mode="after")
+    def validate_dates(self) -> "EventBase":
+        if self.start_date >= self.end_date:
+            raise ValueError("start_date must be before end_date")
+        return self
+
+
+class EventCreate(EventBase):
+    pass
+
+
+class EventUpdate(BaseModel):
+    name: Optional[str] = None
+    event_code: Optional[str] = None
+    description: Optional[str] = None
+    event_type: Optional[EventType] = None
+    start_date: Optional[datetime] = None
+    end_date: Optional[datetime] = None
+    location: Optional[str] = None
+    venue: Optional[str] = None
+    city: Optional[str] = None
+    state: Optional[str] = None
+    country: Optional[str] = None
+    is_virtual: Optional[bool] = None
+    expected_attendees: Optional[int] = None
+    actual_attendees: Optional[int] = None
+    website_url: Optional[str] = None
+    registration_url: Optional[str] = None
+
+    @model_validator(mode="after")
+    def validate_dates(self) -> "EventUpdate":
+        if self.start_date is not None and self.end_date is not None:
+            if self.start_date >= self.end_date:
+                raise ValueError("start_date must be before end_date")
+        return self
+
+
+class Event(EventBase):
+    id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    is_active: bool
+
+    class Config:
+        from_attributes = True
+
+
+class EventAttendanceBase(BaseModel):
+    event_id: int
+    customer_id: Optional[int] = None
+    partner_id: Optional[int] = None
+    company_name: str
+    participation_type: ParticipationType
+    registration_status: RegistrationStatus
+    registered: Optional[int] = None
+    attended: Optional[int] = None
+    sponsorship_level: Optional[SponsorshipLevel] = None
+    booth_number: Optional[str] = None
+    booth_size: Optional[str] = None
+    exhibit_category: Optional[str] = None
+    sessions_attended: Optional[List[str]] = None
+    meetings_scheduled: Optional[int] = None
+    notes: Optional[str] = None
+
+    @model_validator(mode="after")
+    def validate_business_rules(self) -> "EventAttendanceBase":
+        if self.attended is not None and self.registered is not None:
+            if self.attended > self.registered:
+                raise ValueError("attended cannot exceed registered")
+        # Require at least one of (customer_id, partner_id) or company_name
+        if (self.customer_id is None and self.partner_id is None) and (not self.company_name or not self.company_name.strip()):
+            raise ValueError("company_name is required when not linked to customer or partner")
+        return self
+
+
+class EventAttendanceCreate(EventAttendanceBase):
+    pass
+
+
+class EventAttendanceUpdate(BaseModel):
+    customer_id: Optional[int] = None
+    partner_id: Optional[int] = None
+    company_name: Optional[str] = None
+    participation_type: Optional[ParticipationType] = None
+    registration_status: Optional[RegistrationStatus] = None
+    registered: Optional[int] = None
+    attended: Optional[int] = None
+    sponsorship_level: Optional[SponsorshipLevel] = None
+    booth_number: Optional[str] = None
+    booth_size: Optional[str] = None
+    exhibit_category: Optional[str] = None
+    sessions_attended: Optional[List[str]] = None
+    meetings_scheduled: Optional[int] = None
+    notes: Optional[str] = None
+
+    @model_validator(mode="after")
+    def validate_business_rules(self) -> "EventAttendanceUpdate":
+        if self.attended is not None and self.registered is not None:
+            if self.attended > self.registered:
+                raise ValueError("attended cannot exceed registered")
+        return self
+
+
+class EventAttendance(EventAttendanceBase):
+    id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    is_active: bool
+
+    class Config:
+        from_attributes = True
+
+
+# Customer Alias Schemas
+class CustomerAliasBase(BaseModel):
+    alias_name: str = Field(..., min_length=1, max_length=255, description="Alternative name or variation")
+    alias_type: Optional[str] = Field(None, max_length=50, description="Type of alias (abbreviation, acronym, etc.)")
+    is_primary: bool = Field(False, description="True if this is the most common alternative name")
+    created_by: Optional[str] = Field(None, max_length=100, description="User who added the alias (email)")
+    notes: Optional[str] = Field(None, description="Additional context or source information")
+
+
+class CustomerAliasCreate(CustomerAliasBase):
+    pass
+
+
+class CustomerAliasUpdate(BaseModel):
+    alias_name: Optional[str] = Field(None, min_length=1, max_length=255, description="Alternative name or variation")
+    alias_type: Optional[str] = Field(None, max_length=50, description="Type of alias (abbreviation, acronym, etc.)")
+    is_primary: Optional[bool] = Field(None, description="True if this is the most common alternative name")
+    created_by: Optional[str] = Field(None, max_length=100, description="User who added the alias (email)")
+    notes: Optional[str] = Field(None, description="Additional context or source information")
+
+
+class CustomerAlias(CustomerAliasBase):
+    id: int
+    customer_id: int
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    is_active: bool
+
     class Config:
         from_attributes = True

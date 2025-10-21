@@ -4,9 +4,9 @@ from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 
 from app.core.config import settings
-from app.api import partners, customers_simple, account_managers, reports, subscriptions, industry_hierarchies, users, genai_scorecards
+from app.api import partners, customers_simple, account_managers, reports, subscriptions, industry_hierarchies, users, genai_scorecards, events, event_attendance, customer_aliases
 from app.db.database import engine
-from app.models import partner, customer, account_manager, report, subscription, account_manager_partner, account_manager_customer, industry_hierarchy, user, genai_scorecard
+from app.models import partner, customer, account_manager, report, subscription, account_manager_partner, account_manager_customer, industry_hierarchy, user, genai_scorecard, event, event_attendance as event_attendance_model, customer_alias
 
 
 @asynccontextmanager
@@ -24,6 +24,10 @@ async def lifespan(app: FastAPI):
     industry_hierarchy.Base.metadata.create_all(bind=engine)
     user.Base.metadata.create_all(bind=engine)
     genai_scorecard.Base.metadata.create_all(bind=engine)
+    # New event tracking tables
+    event.Base.metadata.create_all(bind=engine)
+    event_attendance_model.Base.metadata.create_all(bind=engine)
+    customer_alias.Base.metadata.create_all(bind=engine)
     print("Database tables created successfully!")
     
     yield
@@ -58,6 +62,9 @@ app.include_router(subscriptions.router, prefix="/api/v1")
 app.include_router(industry_hierarchies.router, prefix="/api/v1")
 app.include_router(users.router, prefix="/api/v1")
 app.include_router(genai_scorecards.router, prefix="/api/v1")
+app.include_router(events.router, prefix="/api/v1")
+app.include_router(event_attendance.router, prefix="/api/v1")
+app.include_router(customer_aliases.router, prefix="/api/v1")
 
 
 @app.get("/")

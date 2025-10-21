@@ -259,3 +259,53 @@ class AnnualRevenueLevel(str, Enum):
     SMALL = "$0 - $1M"
     MEDIUM = "$1 - $5M"
     LARGE = "$5M+"
+
+
+# Event Tracking Enums
+class EventType(str, Enum):
+    """Event Types"""
+    CONFERENCE = "Conference"
+    WORKSHOP = "Workshop"
+    WEBINAR = "Webinar"
+    TRADE_SHOW = "Trade Show"
+    TRAINING = "Training"
+    MEETUP = "Meetup"
+    SUMMIT = "Summit"
+    EXPO = "Expo"
+
+
+class ParticipationType(str, Enum):
+    """Event Participation Types"""
+    ATTENDEE = "Attendee"
+    SPONSOR = "Sponsor"
+    EXHIBITOR = "Exhibitor"
+    SPEAKER = "Speaker"
+
+
+class RegistrationStatus(str, Enum):
+    """Event Registration Status"""
+    REGISTERED = "Registered"
+    CONFIRMED = "Confirmed"
+    ATTENDED = "Attended"
+    NO_SHOW = "No-Show"
+    CANCELLED = "Cancelled"
+
+
+class SponsorshipLevel(str, Enum):
+    """Event Sponsorship Levels"""
+    PLATINUM = "Platinum"
+    GOLD = "Gold"
+    SILVER = "Silver"
+    BRONZE = "Bronze"
+    DIAMOND = "Diamond"
+    PRESENTING = "Presenting"
+
+
+class BoothSize(str, Enum):
+    """Exhibitor Booth Sizes"""
+    SIZE_10X10 = "10x10"
+    SIZE_10X20 = "10x20"
+    SIZE_20X20 = "20x20"
+    SIZE_20X30 = "20x30"
+    SIZE_30X30 = "30x30"
+    SIZE_40X40 = "40x40"

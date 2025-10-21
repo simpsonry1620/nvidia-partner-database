@@ -10,6 +10,8 @@ from app.models.report import Base as ReportBase
 from app.models.subscription import Base as SubscriptionBase
 from app.models.account_manager_partner import Base as AccountManagerPartnerBase
 from app.models.account_manager_customer import Base as AccountManagerCustomerBase
+from app.models.event import Base as EventBase
+from app.models.event_attendance import Base as EventAttendanceBase
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

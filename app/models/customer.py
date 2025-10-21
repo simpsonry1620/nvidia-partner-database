@@ -60,6 +60,9 @@ class Customer(Base):
     industry = Column(Enum(Industry), nullable=True)  # Primary industry (deprecated)
     sub_industry = Column(String(255), nullable=True)  # Sub-industry (deprecated)
     
+    # NEW: Canonical name from authoritative source (e.g., Salesforce)
+    canonical_name = Column(String(255), nullable=True, index=True)  # Official/primary name from authoritative source
+    
     # Business metrics (all optional)
     revenue = Column(Float, nullable=True)  # Annual revenue
     employees = Column(Integer, nullable=True)  # Employee count
@@ -92,6 +95,7 @@ class Customer(Base):
     # Note: Self-referencing relationship removed due to multiple foreign key conflicts
     # Use direct queries with parent_customer_id, root_customer_id, etc. for hierarchy operations
     industry_hierarchy = relationship('IndustryHierarchy', backref='customers')
+    customer_aliases = relationship('CustomerAlias', backref='customer')
     
     # Vector embedding for similarity search
     # embedding = Column(Vector(1536))  # OpenAI embedding dimension - commented out for testing

@@ -9,6 +9,8 @@ from .partner_software import PartnerSoftware
 from .customer_software import CustomerSoftware
 from .industry_hierarchy import IndustryHierarchy
 from .genai_scorecard import GenAIScorecard
+from .event import Event
+from .event_attendance import EventAttendance
 from .enums import (
     PartnerType, PartnerTier, CustomerType, CompanySize, CompetencyLevel,
     Industry, IndustryHierarchyLevel, PublicSectorSubIndustry, SoftwareUsageLevel,
@@ -16,13 +18,15 @@ from .enums import (
     GenAIScoreLevel, GenAIUseCaseType, GenAIJourneyReadiness, DataScientistCount,
     NVIDIACertificationLevel, NVAIEAdoptionReadiness, CUDASDKImpact, GPUDemand,
     GPUType, DeploymentScale, GovtProgramCount, FEDRAMPCertification,
-    WillingnessToShare, ContractValue, StartupFundingLevel, AnnualRevenueLevel
+    WillingnessToShare, ContractValue, StartupFundingLevel, AnnualRevenueLevel,
+    EventType, ParticipationType, RegistrationStatus, SponsorshipLevel, BoothSize
 )
 from .account_manager import AccountManager
 from .report import Report
 from .subscription import Subscription
 from .account_manager_partner import AccountManagerPartner
 from .account_manager_customer import AccountManagerCustomer
+from .customer_alias import CustomerAlias
 
 __all__ = [
     "Partner",
@@ -34,11 +38,14 @@ __all__ = [
     "CustomerSoftware",
     "IndustryHierarchy",
     "GenAIScorecard",
+    "Event",
+    "EventAttendance",
     "AccountManager",
     "Report",
     "Subscription",
     "AccountManagerPartner",
     "AccountManagerCustomer",
+    "CustomerAlias",
     "PartnerType",
     "PartnerTier",
     "CustomerType",
@@ -52,6 +59,11 @@ __all__ = [
     "ReportType",
     "SubscriptionFrequency",
     "SubscriptionStatus",
+    "EventType",
+    "ParticipationType",
+    "RegistrationStatus",
+    "SponsorshipLevel",
+    "BoothSize",
     "GenAIScoreLevel",
     "GenAIUseCaseType",
     "GenAIJourneyReadiness",
