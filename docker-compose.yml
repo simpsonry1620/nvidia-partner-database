@@ -32,6 +32,11 @@ services:
       API_PORT: 8000
       DEBUG: "True"
       VECTOR_DIMENSION: 1536
+      # MCP Authentication
+      MCP_REQUIRE_AUTH: "true"  # API key required for all MCP requests
+      MCP_USE_DATABASE_KEYS: "true"  # Use database-stored keys
+      MCP_DEMO_KEY: "demo_key_12345"  # Fallback demo key
+      # MCP_API_KEYS: "prod_key_abc:read,write;readonly_key_xyz:read"
     depends_on:
       postgres:
         condition: service_healthy

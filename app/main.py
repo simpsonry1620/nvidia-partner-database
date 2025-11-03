@@ -1,12 +1,16 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 
 from app.core.config import settings
-from app.api import partners, customers_simple, account_managers, reports, subscriptions, industry_hierarchies, users, genai_scorecards, events, event_attendance, customer_aliases
+from app.api import partners, customers_simple, account_managers, reports, subscriptions, industry_hierarchies, users, genai_scorecards, events, event_attendance, customer_aliases, mcp_keys
+from app.api import nvidia_employees as nvidia_employees_api
 from app.db.database import engine
-from app.models import partner, customer, account_manager, report, subscription, account_manager_partner, account_manager_customer, industry_hierarchy, user, genai_scorecard, event, event_attendance as event_attendance_model, customer_alias
+from app.models import partner, customer, account_manager, report, subscription, account_manager_partner, account_manager_customer, industry_hierarchy, user, genai_scorecard, event, event_attendance as event_attendance_model, customer_alias, mcp_api_key
+from app.models import nvidia_employee, nvidia_employee_assignment
+from app.mcp.server import NvidiaPartnerMCPServer
+from app.mcp.auth import verify_api_key, auth_manager
 
 
 @asynccontextmanager
@@ -28,6 +32,10 @@ async def lifespan(app: FastAPI):
     event.Base.metadata.create_all(bind=engine)
     event_attendance_model.Base.metadata.create_all(bind=engine)
     customer_alias.Base.metadata.create_all(bind=engine)
+    mcp_api_key.Base.metadata.create_all(bind=engine)
+    # Team-of-Four tables
+    nvidia_employee.Base.metadata.create_all(bind=engine)
+    nvidia_employee_assignment.Base.metadata.create_all(bind=engine)
     print("Database tables created successfully!")
     
     yield
@@ -42,6 +50,9 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
+
+# Initialize MCP server
+mcp_server = NvidiaPartnerMCPServer()
 
 # Add CORS middleware
 app.add_middleware(
@@ -65,6 +76,8 @@ app.include_router(genai_scorecards.router, prefix="/api/v1")
 app.include_router(events.router, prefix="/api/v1")
 app.include_router(event_attendance.router, prefix="/api/v1")
 app.include_router(customer_aliases.router, prefix="/api/v1")
+app.include_router(mcp_keys.router, prefix="/api/v1")
+app.include_router(nvidia_employees_api.router, prefix="/api/v1/nvidia-employees")
 
 
 @app.get("/")
@@ -85,6 +98,121 @@ async def health_check():
         "status": "healthy",
         "service": "nvidia-partner-db",
         "version": "1.0.0"
+    }
+
+
+# MCP Endpoints
+@app.get("/mcp/info")
+async def mcp_server_info():
+    """Get MCP server information"""
+    return mcp_server.get_server_info()
+
+
+@app.get("/mcp/health")
+async def mcp_health_check():
+    """MCP server health check"""
+    return mcp_server.get_health_status()
+
+
+@app.get("/mcp/tools")
+async def mcp_list_tools(api_key_info: dict = Depends(verify_api_key)):
+    """List all available MCP tools (requires API key in production)"""
+    return await mcp_server.list_tools()
+
+
+@app.get("/mcp/tools/{tool_name}")
+async def mcp_get_tool_info(tool_name: str, api_key_info: dict = Depends(verify_api_key)):
+    """Get information about a specific MCP tool (requires API key in production)"""
+    return await mcp_server.get_tool_info(tool_name)
+
+
+@app.post("/mcp/tools/call")
+async def mcp_call_tool(request: dict, api_key_info: dict = Depends(verify_api_key)):
+    """
+    Call an MCP tool (requires API key in production)
+    
+    Headers:
+        X-API-Key: Your API key
+    
+    Request body:
+    {
+        "name": "tool_name",
+        "arguments": {
+            "param1": "value1",
+            "param2": "value2"
+        }
+    }
+    """
+    tool_name = request.get("name")
+    arguments = request.get("arguments", {})
+    
+    if not tool_name:
+        return {
+            "success": False,
+            "error": {
+                "type": "invalid_request",
+                "message": "Tool name is required"
+            }
+        }
+    
+    # Check permissions for write operations
+    if any(keyword in tool_name.lower() for keyword in ["create", "update", "delete", "write"]):
+        if "write" not in api_key_info.get("permissions", []):
+            return {
+                "success": False,
+                "error": {
+                    "type": "permission_denied",
+                    "message": "This tool requires 'write' permission"
+                }
+            }
+    
+    return await mcp_server.call_tool(tool_name, arguments)
+
+
+@app.post("/mcp/request")
+async def mcp_handle_request(request: dict, api_key_info: dict = Depends(verify_api_key)):
+    """
+    Handle generic MCP request (requires API key in production)
+    
+    Headers:
+        X-API-Key: Your API key
+    
+    Request body:
+    {
+        "method": "tools/list" | "tools/call" | "tools/info",
+        "params": {...}
+    }
+    """
+    return await mcp_server.handle_request(request)
+
+
+@app.get("/mcp/auth/status")
+async def mcp_auth_status(api_key_info: dict = Depends(verify_api_key)):
+    """
+    Get authentication status and rate limit info
+    
+    Headers:
+        X-API-Key: Your API key (optional in development mode)
+    """
+    if api_key_info.get("anonymous"):
+        return {
+            "authenticated": False,
+            "mode": "development",
+            "permissions": api_key_info.get("permissions", []),
+            "rate_limit": {
+                "requests_limit": 100,
+                "note": "Set MCP_REQUIRE_AUTH=true to enforce authentication"
+            },
+            "message": "Running in development mode - API key not required"
+        }
+    
+    rate_limit_status = auth_manager.get_rate_limit_status(api_key_info["key"])
+    
+    return {
+        "authenticated": True,
+        "api_key": api_key_info["key"][:8] + "..." if len(api_key_info["key"]) > 8 else api_key_info["key"],
+        "permissions": api_key_info.get("permissions", []),
+        "rate_limit": rate_limit_status
     }
 
 

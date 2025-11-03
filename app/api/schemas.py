@@ -8,7 +8,8 @@ from app.models.enums import (
     NVIDIACertificationLevel, NVAIEAdoptionReadiness, CUDASDKImpact, GPUDemand,
     GPUType, DeploymentScale, GovtProgramCount, FEDRAMPCertification,
     WillingnessToShare, ContractValue, StartupFundingLevel, AnnualRevenueLevel,
-    EventType, ParticipationType, RegistrationStatus, SponsorshipLevel
+    EventType, ParticipationType, RegistrationStatus, SponsorshipLevel,
+    TeamRole
 )
 
 
@@ -172,7 +173,7 @@ class Partner(PartnerBase):
     created_at: datetime
     updated_at: Optional[datetime] = None
     is_active: bool
-
+    
     class Config:
         from_attributes = True
 
@@ -287,7 +288,7 @@ class Customer(CustomerBase):
     level1_customer_id: Optional[int] = Field(default=None, description="Direct parent ID (null for roots)")
     level2_customer_id: Optional[int] = Field(default=None, description="Grandparent ID (null if not applicable)")
     level3_customer_id: Optional[int] = Field(default=None, description="Great-grandparent ID (null if not applicable)")
-
+    
     class Config:
         from_attributes = True
 
@@ -440,7 +441,7 @@ class ReportBase(BaseModel):
     report_type: ReportType
     description: Optional[str] = None
     parameters: Optional[Dict[str, Any]] = None
-    default_frequency: Optional[str] = "Monthly"
+    default_frequency: Optional[str] = None
     category: Optional[str] = None
     complexity_level: Optional[str] = None
     requires_special_permission: Optional[bool] = False
@@ -492,8 +493,6 @@ class SubscriptionBase(BaseModel):
     delivery_email: Optional[str] = None
     delivery_format: Optional[str] = "PDF"
     include_attachments: Optional[bool] = True
-    notify_on_generation: Optional[bool] = True
-    notify_on_failure: Optional[bool] = True
 
 
 class SubscriptionCreate(SubscriptionBase):
@@ -920,3 +919,42 @@ class CustomerAlias(CustomerAliasBase):
 
     class Config:
         from_attributes = True
+
+
+# Nvidia Employee Schemas
+class NvidiaEmployeeBase(BaseModel):
+    name: str = Field(..., min_length=1, max_length=255, description="Employee full name")
+    title: Optional[str] = Field(None, max_length=255, description="Job title")
+    organization: Optional[str] = Field(None, max_length=255, description="Organization/department")
+
+
+class NvidiaEmployeeCreate(NvidiaEmployeeBase):
+    """Schema for creating a new NVIDIA employee"""
+    pass
+
+
+class NvidiaEmployeeUpdate(BaseModel):
+    """Schema for updating an existing NVIDIA employee"""
+    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    title: Optional[str] = Field(None, max_length=255)
+    organization: Optional[str] = Field(None, max_length=255)
+    is_active: Optional[bool] = Field(None, description="Set to False to deactivate employee")
+
+
+class NvidiaEmployeeOut(NvidiaEmployeeBase):
+    id: int
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class TeamOfFourRolesOut(BaseModel):
+    partner_id: int
+    roles: Dict[TeamRole, Optional[NvidiaEmployeeOut]]
+
+
+class TeamOfFourUpsert(BaseModel):
+    roles: Dict[TeamRole, Optional[int]]

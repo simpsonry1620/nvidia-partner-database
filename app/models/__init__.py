@@ -19,7 +19,8 @@ from .enums import (
     NVIDIACertificationLevel, NVAIEAdoptionReadiness, CUDASDKImpact, GPUDemand,
     GPUType, DeploymentScale, GovtProgramCount, FEDRAMPCertification,
     WillingnessToShare, ContractValue, StartupFundingLevel, AnnualRevenueLevel,
-    EventType, ParticipationType, RegistrationStatus, SponsorshipLevel, BoothSize
+    EventType, ParticipationType, RegistrationStatus, SponsorshipLevel, BoothSize,
+    TeamRole
 )
 from .account_manager import AccountManager
 from .report import Report
@@ -27,6 +28,8 @@ from .subscription import Subscription
 from .account_manager_partner import AccountManagerPartner
 from .account_manager_customer import AccountManagerCustomer
 from .customer_alias import CustomerAlias
+from .nvidia_employee import NvidiaEmployee
+from .nvidia_employee_assignment import NvidiaEmployeeAssignment
 
 __all__ = [
     "Partner",
@@ -46,6 +49,8 @@ __all__ = [
     "AccountManagerPartner",
     "AccountManagerCustomer",
     "CustomerAlias",
+    "NvidiaEmployee",
+    "NvidiaEmployeeAssignment",
     "PartnerType",
     "PartnerTier",
     "CustomerType",
@@ -79,5 +84,6 @@ __all__ = [
     "WillingnessToShare",
     "ContractValue",
     "StartupFundingLevel",
-    "AnnualRevenueLevel"
+    "AnnualRevenueLevel",
+    "TeamRole"
 ]

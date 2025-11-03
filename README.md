@@ -154,6 +154,22 @@ Once the server is running, you can access:
 - `GET /health` - Server health status
 - `GET /` - Root endpoint with service information
 
+## Documentation
+
+### Core Documentation
+- **[SCHEMA_DOCUMENTATION.md](SCHEMA_DOCUMENTATION.md)** - Complete database schema reference
+- **[DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md)** - Guide to all documentation
+
+### Quick Start Guides
+- **[MCP Quick Start](docs/guides/MCP_QUICK_START.md)** - Get started with MCP server in 5 minutes
+- **[GenAI Scorecard API Guide](docs/guides/GENAI_SCORECARD_API_GUIDE.md)** - API reference for partner assessments
+- **[Hierarchical Customer Example](docs/guides/HIERARCHICAL_CUSTOMER_EXAMPLE.md)** - Working with customer hierarchies
+
+### Additional Resources
+- **[MCP Tools Reference](docs/guides/MCP_TOOLS_QUICK_REFERENCE.md)** - Quick reference for all 14 MCP tools
+- **[Operations Guide](docs/operations/)** - Backup configuration and web portal requirements
+- **[Feature Documentation](docs/features/)** - Account manager subscriptions and MCP server tools
+
 ## Data Models
 
 For complete schema documentation, see [SCHEMA_DOCUMENTATION.md](SCHEMA_DOCUMENTATION.md).

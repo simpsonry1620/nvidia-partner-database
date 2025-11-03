@@ -1,6 +1,15 @@
 from enum import Enum
 
 
+class TeamRole(str, Enum):
+    """Team-of-Four roles for NVIDIA ownership assignments"""
+    ACCOUNT_PIC = "ACCOUNT_PIC"
+    SALES_OWNER = "SALES_OWNER"
+    DEVREL_OWNER = "DEVREL_OWNER"
+    INCEPTION_OWNER = "INCEPTION_OWNER"
+    SA_DEVTECH_OWNER = "SA_DEVTECH_OWNER"
+
+
 class PartnerType(str, Enum):
     """NVIDIA Partner Types"""
     SOLUTION_PROVIDER = "SP"
