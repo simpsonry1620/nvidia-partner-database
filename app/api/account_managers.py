@@ -130,48 +130,15 @@ def delete_account_manager(
     db.commit()
 
 
-# Account Manager - Partner Relationships
-@router.post("/account-managers/{account_manager_id}/partners", response_model=AccountManagerPartnerSchema, status_code=status.HTTP_201_CREATED)
+# Account Manager - Partner Relationships (DEPRECATED WRITE)
+@router.post("/account-managers/{account_manager_id}/partners", response_model=AccountManagerPartnerSchema, status_code=status.HTTP_410_GONE)
 def assign_partner_to_account_manager(
     account_manager_id: int,
     assignment: AccountManagerPartnerCreate,
     db: Session = Depends(get_db)
 ):
-    """Assign a partner to an account manager"""
-    # Verify account manager exists
-    account_manager = db.query(AccountManager).filter(
-        and_(AccountManager.id == account_manager_id, AccountManager.is_active == True)
-    ).first()
-    if not account_manager:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Account manager not found"
-        )
-    
-    # Check if assignment already exists
-    existing_assignment = db.query(AccountManagerPartner).filter(
-        and_(
-            AccountManagerPartner.account_manager_id == account_manager_id,
-            AccountManagerPartner.partner_id == assignment.partner_id,
-            AccountManagerPartner.is_active == True
-        )
-    ).first()
-    
-    if existing_assignment:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Partner already assigned to this account manager"
-        )
-    
-    # Override the account_manager_id from the URL
-    assignment_data = assignment.dict()
-    assignment_data['account_manager_id'] = account_manager_id
-    
-    db_assignment = AccountManagerPartner(**assignment_data)
-    db.add(db_assignment)
-    db.commit()
-    db.refresh(db_assignment)
-    return db_assignment
+    """Deprecated: Use Team-of-Four assignments. Writes are disabled."""
+    raise HTTPException(status_code=status.HTTP_410_GONE, detail="Deprecated: Use Team-of-Four assignments")
 
 
 @router.get("/account-managers/{account_manager_id}/partners", response_model=List[AccountManagerPartnerSchema])
@@ -179,7 +146,7 @@ def get_account_manager_partners(
     account_manager_id: int,
     db: Session = Depends(get_db)
 ):
-    """Get all partners assigned to an account manager"""
+    """Get all partners assigned to an account manager (legacy view)"""
     account_manager = db.query(AccountManager).filter(
         and_(AccountManager.id == account_manager_id, AccountManager.is_active == True)
     ).first()
@@ -199,48 +166,15 @@ def get_account_manager_partners(
     return assignments
 
 
-# Account Manager - Customer Relationships
-@router.post("/account-managers/{account_manager_id}/customers", response_model=AccountManagerCustomerSchema, status_code=status.HTTP_201_CREATED)
+# Account Manager - Customer Relationships (DEPRECATED WRITE)
+@router.post("/account-managers/{account_manager_id}/customers", response_model=AccountManagerCustomerSchema, status_code=status.HTTP_410_GONE)
 def assign_customer_to_account_manager(
     account_manager_id: int,
     assignment: AccountManagerCustomerCreate,
     db: Session = Depends(get_db)
 ):
-    """Assign a customer to an account manager"""
-    # Verify account manager exists
-    account_manager = db.query(AccountManager).filter(
-        and_(AccountManager.id == account_manager_id, AccountManager.is_active == True)
-    ).first()
-    if not account_manager:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Account manager not found"
-        )
-    
-    # Check if assignment already exists
-    existing_assignment = db.query(AccountManagerCustomer).filter(
-        and_(
-            AccountManagerCustomer.account_manager_id == account_manager_id,
-            AccountManagerCustomer.customer_id == assignment.customer_id,
-            AccountManagerCustomer.is_active == True
-        )
-    ).first()
-    
-    if existing_assignment:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Customer already assigned to this account manager"
-        )
-    
-    # Override the account_manager_id from the URL
-    assignment_data = assignment.dict()
-    assignment_data['account_manager_id'] = account_manager_id
-    
-    db_assignment = AccountManagerCustomer(**assignment_data)
-    db.add(db_assignment)
-    db.commit()
-    db.refresh(db_assignment)
-    return db_assignment
+    """Deprecated: Use Team-of-Four assignments. Writes are disabled."""
+    raise HTTPException(status_code=status.HTTP_410_GONE, detail="Deprecated: Use Team-of-Four assignments")
 
 
 @router.get("/account-managers/{account_manager_id}/customers", response_model=List[AccountManagerCustomerSchema])
@@ -248,7 +182,7 @@ def get_account_manager_customers(
     account_manager_id: int,
     db: Session = Depends(get_db)
 ):
-    """Get all customers assigned to an account manager"""
+    """Get all customers assigned to an account manager (legacy view)"""
     account_manager = db.query(AccountManager).filter(
         and_(AccountManager.id == account_manager_id, AccountManager.is_active == True)
     ).first()

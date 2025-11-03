@@ -41,13 +41,13 @@ class Partner(Base):
     postal_code = Column(String(20))
     
     # Partner specific fields
-    partner_type = Column(Enum(PartnerType))
-    partner_tier = Column(Enum(PartnerTier))
+    partner_type = Column(String(100))  # Using String instead of Enum to avoid PostgreSQL enum issues
+    partner_tier = Column(String(50))   # Using String instead of Enum to avoid PostgreSQL enum issues
     partner_since = Column(DateTime)
     specializations = Column(ARRAY(String))  # Array of technology specializations
     
     # Business information
-    total_revenue = Column(Float)  # Total company revenue
+    annual_revenue = Column(Float)  # Total company annual revenue
     nvidia_revenue = Column(Float)  # Revenue from NVIDIA business
     employee_count = Column(Integer)  # Total employees
     developer_count = Column(Integer)  # Total developers

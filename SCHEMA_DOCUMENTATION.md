@@ -38,7 +38,7 @@ The NVIDIA Partner Database is designed to store and manage information about NV
 | `partner_tier` | Enum(PartnerTier) | ❌ | Partner tier (Elite, Preferred, Partner) |
 | `partner_since` | DateTime | ❌ | Partnership start date |
 | `specializations` | ARRAY(String) | ❌ | Technology specializations |
-| `total_revenue` | Float | ❌ | Total company revenue |
+| `annual_revenue` | Float | ❌ | Total company annual revenue |
 | `nvidia_revenue` | Float | ❌ | Revenue from NVIDIA business |
 | `employee_count` | Integer | ❌ | Total employees |
 | `developer_count` | Integer | ❌ | Total developers |
@@ -187,189 +187,29 @@ Indexes:
 - Sub-customers inherit industry classification from parent for analytics
 - Hierarchical structure supports government and enterprise customer relationships
 
-### **Reference Tables**
+### Team of Four — Employees and Assignments
 
-#### 3. **competencies** - NVIDIA Competency Areas
-**Purpose**: Define NVIDIA competency areas that partners can specialize in.
+- Enum `teamrole`: 'ACCOUNT_PIC', 'SALES_OWNER', 'DEVREL_OWNER', 'INCEPTION_OWNER', 'SA_DEVTECH_OWNER'
+- Table `nvidia_employees`:
+  - `id`, `name(255) NOT NULL`, `title(255)`, `organization(255)`, `is_active` (default TRUE), `created_at`, `updated_at`
+  - Indexes: `ix_nvidia_employees_active`, functional index on `LOWER(name)`
+- Table `nvidia_employee_assignments`:
+  - `id`, `employee_id` FK, `partner_id` FK, `customer_id` FK, `team_role teamrole NOT NULL`, `is_active` (default TRUE), `assigned_at`, `assigned_by_employee_id` FK, `responsibilities` TEXT, `notes` TEXT, `created_at`, `updated_at`
+  - CHECK `((partner_id IS NOT NULL)::int + (customer_id IS NOT NULL)::int) = 1`
+  - Partial unique indexes: `(partner_id, team_role) WHERE partner_id IS NOT NULL AND is_active IS TRUE`, `(customer_id, team_role) WHERE customer_id IS NOT NULL AND is_active IS TRUE`
+  - Helpful indexes: `(employee_id, team_role) WHERE is_active IS TRUE`, `(partner_id, employee_id) WHERE partner_id IS NOT NULL AND is_active IS TRUE`, `(customer_id, employee_id) WHERE customer_id IS NOT NULL AND is_active IS TRUE`
+- Compatibility views: `v_account_manager_partners`, `v_account_manager_customers`
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `id` | Integer | ✅ | Primary key, auto-increment |
-| `name` | String(255) | ✅ | Competency name |
-| `description` | Text | ❌ | Competency description |
-| `is_active` | Boolean | ✅ | Active status flag |
+Backfill (non-blocking):
+- Seed `nvidia_employees` from distinct names in `partners.account_owner`, `partners.sa_owner`, `account_managers.name` (case-insensitive dedupe)
+- Create partner assignments for `ACCOUNT_PIC` and `SA_DEVTECH_OWNER` if none active exists for that partner/role
 
-**Predefined Competencies:**
-- Visualization
-- Compute
-- NVIDIA Technologies
-- Embedded Compute
-- Networking
-- DGX AI Compute Systems
-- NVIDIA AI
-- DGX Cloud
-- NVIDIA Omniverse
-- NVIDIA Virtual Desktops
-
-#### 4. **software_stack** - NVIDIA Software Components
-**Purpose**: Define NVIDIA software stack components for tracking usage.
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `id` | Integer | ✅ | Primary key, auto-increment |
-| `name` | String(255) | ✅ | Software name |
-| `category` | String(100) | ❌ | Software category |
-| `description` | Text | ❌ | Software description |
-| `is_active` | Boolean | ✅ | Active status flag |
-
-### **Relationship Tables**
-
-#### 5. **partner_competencies** - Partner Competency Levels
-**Purpose**: Track which competencies each partner has and at what level.
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `id` | Integer | ✅ | Primary key, auto-increment |
-| `partner_id` | Integer | ✅ | Foreign key to partners.id |
-| `competency_id` | Integer | ✅ | Foreign key to competencies.id |
-| `level` | Enum(CompetencyLevel) | ✅ | Competency level (Beginner→Expert) |
-| `is_active` | Boolean | ✅ | Active status flag |
-| `created_at` | DateTime | ✅ | Record creation timestamp |
-
-**Business Rules:**
-- A partner can have multiple competencies
-- Each competency has a specific level (Beginner, Intermediate, Advanced, Expert)
-- Competency levels indicate expertise depth
-
-#### 6. **partner_software** - Partner Software Usage
-**Purpose**: Track which NVIDIA software components partners use.
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `id` | Integer | ✅ | Primary key, auto-increment |
-| `partner_id` | Integer | ✅ | Foreign key to partners.id |
-| `software_id` | Integer | ✅ | Foreign key to software_stack.id |
-| `usage_level` | Enum(SoftwareUsageLevel) | ✅ | Usage level (Primary, Secondary, etc.) |
-| `notes` | Text | ❌ | Additional notes |
-| `is_active` | Boolean | ✅ | Active status flag |
-| `created_at` | DateTime | ✅ | Record creation timestamp |
-
-#### 7. **customer_software** - Customer Software Usage
-**Purpose**: Track which NVIDIA software components customers use.
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `id` | Integer | ✅ | Primary key, auto-increment |
-| `customer_id` | Integer | ✅ | Foreign key to customers.id |
-| `software_id` | Integer | ✅ | Foreign key to software_stack.id |
-| `usage_level` | Enum(SoftwareUsageLevel) | ✅ | Usage level (Primary, Secondary, etc.) |
-| `notes` | Text | ❌ | Additional notes |
-| `is_active` | Boolean | ✅ | Active status flag |
-| `created_at` | DateTime | ✅ | Record creation timestamp |
-
-#### 8. **genai_scorecards** - GenAI/Agentic AI Partner Scorecards
-**Purpose**: Track GenAI/Agentic AI assessment scorecards for partners to evaluate momentum and engagement potential.
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `id` | Integer | ✅ | Primary key, auto-increment |
-| `partner_id` | Integer | ✅ | Foreign key to partners.id |
-| **Assessment Metadata** | | | |
-| `assessment_date` | DateTime | ✅ | Date of assessment |
-| `assessed_by` | String(255) | ❌ | Name of person who performed assessment |
-| `assessment_notes` | Text | ❌ | Overall notes about the assessment |
-| **Category 1: Needle-Moving Potential** | | | |
-| `use_case_type` | Enum(GenAIUseCaseType) | ❌ | Use case classification |
-| `use_case_score` | Integer | ❌ | Score: 1, 5, or 10 |
-| `use_case_notes` | Text | ❌ | Category notes |
-| **Category 2: GenAI Journey Readiness** | | | |
-| `journey_readiness` | Enum(GenAIJourneyReadiness) | ❌ | Readiness level |
-| `journey_readiness_score` | Integer | ❌ | Score: 1, 5, or 10 |
-| `journey_readiness_notes` | Text | ❌ | Category notes |
-| **Category 3: Data Scientists / AI Developers** | | | |
-| `data_scientist_count` | Enum(DataScientistCount) | ❌ | Team size |
-| `data_scientist_score` | Integer | ❌ | Score: 1, 5, or 10 |
-| `data_scientist_notes` | Text | ❌ | Category notes |
-| **Category 4: NVIDIA Certifications** | | | |
-| `nvidia_certifications` | Enum(NVIDIACertificationLevel) | ❌ | Certification level |
-| `nvidia_certifications_score` | Integer | ❌ | Score: 1, 5, or 10 |
-| `nvidia_certifications_notes` | Text | ❌ | Category notes |
-| **Category 5: NVAIE / CUDA / SDK Adoption** | | | |
-| `nvaie_adoption` | Enum(NVAIEAdoptionReadiness) | ❌ | Adoption readiness |
-| `nvaie_adoption_score` | Integer | ❌ | Score: 1, 5, or 10 |
-| `nvaie_adoption_notes` | Text | ❌ | Category notes |
-| **Category 6: Impact of CUDA/SDK** | | | |
-| `cuda_sdk_impact` | Enum(CUDASDKImpact) | ❌ | Impact level |
-| `cuda_sdk_impact_score` | Integer | ❌ | Score: 1, 5, or 10 |
-| `cuda_sdk_impact_notes` | Text | ❌ | Category notes |
-| **Category 7: GPU Demand** | | | |
-| `gpu_demand` | Enum(GPUDemand) | ❌ | Demand level |
-| `gpu_demand_score` | Integer | ❌ | Score: 1, 5, or 10 |
-| `gpu_demand_notes` | Text | ❌ | Category notes |
-| **Category 8: GPUs in Enterprise / Cloud** | | | |
-| `gpu_type` | Enum(GPUType) | ❌ | GPU type/generation |
-| `gpu_type_score` | Integer | ❌ | Score: 1, 5, or 10 |
-| `gpu_type_notes` | Text | ❌ | Category notes |
-| **Category 9: Deployment @ Scale** | | | |
-| `deployment_scale` | Enum(DeploymentScale) | ❌ | Deployment status |
-| `deployment_scale_score` | Integer | ❌ | Score: 1, 5, or 10 |
-| `deployment_scale_notes` | Text | ❌ | Category notes |
-| **Category 10: Government Programs** | | | |
-| `govt_programs` | Enum(GovtProgramCount) | ❌ | Program participation |
-| `govt_programs_score` | Integer | ❌ | Score: 1, 5, or 10 |
-| `govt_programs_notes` | Text | ❌ | Category notes |
-| **Category 11: FEDRAMP / IL Certification** | | | |
-| `fedramp_certification` | Enum(FEDRAMPCertification) | ❌ | Certification status |
-| `fedramp_certification_score` | Integer | ❌ | Score: 1, 5, or 10 |
-| `fedramp_certification_notes` | Text | ❌ | Category notes |
-| **Category 12: Willingness to Share** | | | |
-| `willingness_to_share` | Enum(WillingnessToShare) | ❌ | Sharing willingness |
-| `willingness_to_share_score` | Integer | ❌ | Score: 1, 5, or 10 |
-| `willingness_to_share_notes` | Text | ❌ | Category notes |
-| **Category 13: Public Sector Contracts** | | | |
-| `contract_value` | Enum(ContractValue) | ❌ | Contract ceiling |
-| `contract_value_score` | Integer | ❌ | Score: 1, 5, or 10 |
-| `contract_value_notes` | Text | ❌ | Category notes |
-| **Category 14: Start-up Funding** | | | |
-| `startup_funding` | Enum(StartupFundingLevel) | ❌ | Funding level |
-| `startup_funding_score` | Integer | ❌ | Score: 1, 5, or 10 |
-| `startup_funding_notes` | Text | ❌ | Category notes |
-| **Category 15: Annual Revenue** | | | |
-| `annual_revenue_level` | Enum(AnnualRevenueLevel) | ❌ | Revenue level |
-| `annual_revenue_score` | Integer | ❌ | Score: 1, 5, or 10 |
-| `annual_revenue_notes` | Text | ❌ | Category notes |
-| **Calculated Fields** | | | |
-| `total_score` | Integer | ❌ | Sum of all category scores (max 150) |
-| **Metadata** | | | |
-| `created_at` | DateTime | ✅ | Record creation timestamp |
-| `updated_at` | DateTime | ✅ | Record update timestamp |
-| `is_active` | Boolean | ✅ | Soft delete flag |
-
-**Business Rules:**
-- Each scorecard is linked to a specific partner via `partner_id`
-- Scores range from 1 (low) to 10 (high) with 5 being medium
-- Each category has three scoring levels: 1, 5, or 10 points
-- Total score is automatically calculated from all category scores (max 150 points)
-- Multiple scorecards can be created for a partner to track progress over time
-- Scorecards help prioritize partners for GenAI/Agentic AI engagement
-- Assessment methodology adapted from HCLS team scorecard approach
-
-**Scorecard Categories:**
-1. **Needle-Moving Potential**: Use case impact (Common → Differentiated → Needle Moving)
-2. **GenAI Journey Readiness**: Technology maturity (LLM/ChatBot → Reasoning/1 Agent → Team of Agents)
-3. **Data Scientists/AI Developers**: Team size (1-10 → 10-100 → 100+)
-4. **NVIDIA Certifications**: Program participation (None → 1 → 2+)
-5. **NVAIE/CUDA/SDK Adoption**: Technology adoption (Aware → Limited → Extensive)
-6. **CUDA/SDK Impact**: Business criticality (Minimal → Moderate → Critical)
-7. **GPU Demand**: Resource requirements (Unknown → Moderate → Intensive)
-8. **GPU Type**: Infrastructure level (None/Gaming → Hopper/Older → Blackwell)
-9. **Deployment @ Scale**: Production status (Beta/POC → Small → Large)
-10. **Government Programs**: Contract participation (None → Subcontractor → Prime)
-11. **FEDRAMP/IL Certification**: Security clearance (Not yet → FEDRAMP → FEDRAMP+IL)
-12. **Willingness to Share**: Partnership openness (Not willing → Minimal → Complete)
-13. **Public Sector Contracts**: Contract value ($0-10M → $10-100M → $100M+)
-14. **Start-up Funding**: Funding level ($0-50M → $50-100M → $100M+)
-15. **Annual Revenue**: Revenue scale ($0-1M → $1-5M → $5M+)
+API:
+- `GET /api/v1/nvidia-employees?name=` → search by name
+- `GET /api/v1/partners/{id}/team-of-four` → role→employee mapping
+- `PUT /api/v1/partners/{id}/team-of-four` → idempotent upsert per role
+- `GET /api/v1/nvidia-employees/{employee_id}/partners?roles=ANY|comma&active_only=true` → partners by employee/roles
+- `GET /api/v1/partners?owner_id|owner_name&roles=ANY` → filter partners by owner roles
 
 ---
 
@@ -437,15 +277,18 @@ Indexes:
 - `ARCHITECTURE_ENGINEERING_CONSTRUCTION` ("Architecture, Engineering, Construction, and Operations")
 - `AUTOMOTIVE` ("Automotive")
 - `CONSUMER_INTERNET` ("Consumer Internet")
+- `DISTRIBUTION` ("Distribution")
 - `ENERGY` ("Energy")
 - `FINANCIAL_SERVICES` ("Financial Services")
 - `GAMING` ("Gaming")
+- `GENERAL_INDEPENDENT_SOFTWARE_VENDOR` ("General Independent Software Vendor")
+- `GLOBAL_PUBLIC_SECTOR` ("Global Public Sector")
 - `HEALTHCARE_LIFE_SCIENCES` ("Healthcare and Life Sciences")
-- `HIGHER_EDUCATION_RESEARCH` ("Higher Education and Research")
 - `INDUSTRIAL_MANUFACTURING` ("Industrial and Manufacturing")
 - `MEDIA_ENTERTAINMENT` ("Media and Entertainment")
-- `PUBLIC_SECTOR` ("Public Sector")
-- `RESTAURANTS_QUICK_SERVICE` ("Restaurants and Quick-Service")
+- `OEM` ("OEM")
+- `US_PUBLIC_SECTOR` ("US Public Sector")
+- `RESTAURANTS_QUICK_SERVICE` ("Restaurants and Quick Service")
 - `RETAIL_CONSUMER_PACKAGED_GOODS` ("Retail and Consumer Packaged Goods")
 - `ROBOTICS` ("Robotics")
 - `SMART_CITIES_SPACES` ("Smart Cities and Spaces")
@@ -573,4 +416,4 @@ The customer table supports a hierarchical structure through the `parent_custome
 ---
 
 *Last Updated: October 2025*
-*Version: 1.3 - Added Events and Event Attendance tables and enums*
+*Version: 1.4 - Added Team-of-Four employees and assignments schema and APIs*

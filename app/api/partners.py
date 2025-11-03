@@ -1,12 +1,14 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
-from sqlalchemy import func
-import numpy as np
+from sqlalchemy import func, and_, or_, String
 
 from app.db.database import get_db
 from app.models.partner import Partner
-from app.api.schemas import PartnerCreate, PartnerUpdate, Partner as PartnerSchema, VectorSearchRequest, VectorSearchResponse
+from app.models.nvidia_employee import NvidiaEmployee
+from app.models.nvidia_employee_assignment import NvidiaEmployeeAssignment
+from app.models.enums import TeamRole
+from app.api.schemas import PartnerCreate, PartnerUpdate, Partner as PartnerSchema, VectorSearchRequest, VectorSearchResponse, TeamOfFourRolesOut, TeamOfFourUpsert, NvidiaEmployeeOut
 
 router = APIRouter(prefix="/partners", tags=["partners"])
 
@@ -33,9 +35,12 @@ def get_partners(
     partner_type: Optional[str] = None,
     partner_tier: Optional[str] = None,
     country: Optional[str] = None,
+    owner_id: Optional[int] = Query(None, description="Filter by NVIDIA employee owner id (any role)"),
+    owner_name: Optional[str] = Query(None, description="Filter by NVIDIA employee name (exact, case-insensitive)"),
+    roles: Optional[str] = Query(None, description="Comma-separated roles or ANY"),
     db: Session = Depends(get_db)
 ):
-    """Get all partners with optional filtering"""
+    """Get all partners with optional filtering, including team-of-four ownership filters"""
     query = db.query(Partner).filter(Partner.is_active == True)
     
     if partner_type:
@@ -44,6 +49,37 @@ def get_partners(
         query = query.filter(Partner.partner_tier == partner_tier)
     if country:
         query = query.filter(Partner.country == country)
+
+    # Ownership filters
+    if owner_id is not None or owner_name is not None:
+        # Determine employee ids
+        employee_ids: List[int] = []
+        if owner_id is not None:
+            employee_ids = [owner_id]
+        elif owner_name is not None:
+            emp = db.query(NvidiaEmployee.id).filter(func.lower(NvidiaEmployee.name) == owner_name.lower()).all()
+            employee_ids = [eid for (eid,) in emp]
+            if not employee_ids:
+                return []
+        # Roles
+        role_values: Optional[List[str]] = None
+        if roles and roles != "ANY":
+            try:
+                role_values = [TeamRole[r.strip()].value for r in roles.split(",") if r.strip()]
+            except KeyError:
+                raise HTTPException(status_code=400, detail="Invalid role specified")
+        # Join via assignments
+        subq = db.query(NvidiaEmployeeAssignment.partner_id).filter(
+            NvidiaEmployeeAssignment.employee_id.in_(employee_ids),
+            NvidiaEmployeeAssignment.partner_id.isnot(None),
+            NvidiaEmployeeAssignment.is_active == True
+        )
+        if role_values:
+            subq = subq.filter(NvidiaEmployeeAssignment.team_role.in_(role_values))
+        partner_ids = [pid for (pid,) in subq.distinct().all() if pid is not None]
+        if not partner_ids:
+            return []
+        query = query.filter(Partner.id.in_(partner_ids))
     
     partners = query.offset(skip).limit(limit).all()
     return partners
@@ -86,6 +122,80 @@ def delete_partner(partner_id: int, db: Session = Depends(get_db)):
     return {"message": "Partner deleted successfully"}
 
 
+@router.get("/{partner_id}/team-of-four", response_model=TeamOfFourRolesOut)
+def get_partner_team_of_four(partner_id: int, db: Session = Depends(get_db)):
+    # Ensure partner exists
+    partner = db.query(Partner).filter(and_(Partner.id == partner_id, Partner.is_active == True)).first()
+    if not partner:
+        raise HTTPException(status_code=404, detail="Partner not found")
+
+    assignments = db.query(NvidiaEmployeeAssignment).filter(
+        NvidiaEmployeeAssignment.partner_id == partner_id,
+        NvidiaEmployeeAssignment.is_active == True
+    ).all()
+
+    role_map: dict = {role: None for role in TeamRole}
+    for a in assignments:
+        try:
+            role_enum = TeamRole(a.team_role)
+        except ValueError:
+            continue
+        if a.employee_id:
+            emp = db.query(NvidiaEmployee).filter(NvidiaEmployee.id == a.employee_id).first()
+            if emp:
+                role_map[role_enum] = emp
+    # Build response
+    return {
+        "partner_id": partner_id,
+        "roles": role_map
+    }
+
+
+@router.put("/{partner_id}/team-of-four", response_model=TeamOfFourRolesOut)
+def upsert_partner_team_of_four(partner_id: int, payload: TeamOfFourUpsert, db: Session = Depends(get_db)):
+    partner = db.query(Partner).filter(and_(Partner.id == partner_id, Partner.is_active == True)).first()
+    if not partner:
+        raise HTTPException(status_code=404, detail="Partner not found")
+
+    # For each role, perform idempotent upsert
+    for role, employee_id in payload.roles.items():
+        role_value = role.value if isinstance(role, TeamRole) else role
+        # Deactivate existing assignment if employee_id is None or different
+        existing = db.query(NvidiaEmployeeAssignment).filter(
+            NvidiaEmployeeAssignment.partner_id == partner_id,
+            NvidiaEmployeeAssignment.team_role == role_value,
+            NvidiaEmployeeAssignment.is_active == True
+        ).first()
+        if employee_id is None:
+            if existing:
+                existing.is_active = False
+                db.add(existing)
+            continue
+        # Ensure employee exists
+        emp = db.query(NvidiaEmployee).filter(and_(NvidiaEmployee.id == employee_id, NvidiaEmployee.is_active == True)).first()
+        if not emp:
+            raise HTTPException(status_code=400, detail=f"Employee {employee_id} not found or inactive")
+        if existing:
+            if existing.employee_id == employee_id:
+                # idempotent: nothing to change
+                pass
+            else:
+                existing.is_active = False
+                db.add(existing)
+        # Create new active assignment
+        new_a = NvidiaEmployeeAssignment(
+            employee_id=employee_id,
+            partner_id=partner_id,
+            customer_id=None,
+            team_role=role_value,
+            is_active=True
+        )
+        db.add(new_a)
+    db.commit()
+
+    return get_partner_team_of_four(partner_id, db)
+
+
 @router.post("/search/vector", response_model=VectorSearchResponse)
 def search_partners_vector(search_request: VectorSearchRequest, db: Session = Depends(get_db)):
     """Search partners using vector similarity"""
@@ -97,9 +207,11 @@ def search_partners_vector(search_request: VectorSearchRequest, db: Session = De
     # For now, we'll do a simple text search
     query = db.query(Partner).filter(
         Partner.is_active == True,
-        func.lower(Partner.name).contains(search_request.query.lower()) |
-        func.lower(Partner.company_name).contains(search_request.query.lower()) |
-        func.lower(Partner.specializations).cast(String).contains(search_request.query.lower())
+        or_(
+            func.lower(Partner.name).contains(search_request.query.lower()),
+            func.lower(Partner.company_name).contains(search_request.query.lower()),
+            func.lower(Partner.specializations).cast(String).contains(search_request.query.lower())
+        )
     ).limit(search_request.limit)
     
     partners = query.all()
